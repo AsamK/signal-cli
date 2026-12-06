@@ -90,8 +90,12 @@ public abstract class Database implements AutoCloseable {
     }
 
     private static HikariDataSource getHikariDataSource(final String databaseFile) {
+        return getHikariDataSource(databaseFile, 60_000);
+    }
+
+    static HikariDataSource getHikariDataSource(final String databaseFile, final int busyTimeout) {
         final var sqliteConfig = new SQLiteConfig();
-        sqliteConfig.setBusyTimeout(60_000);
+        sqliteConfig.setBusyTimeout(busyTimeout);
         sqliteConfig.setTransactionMode(SQLiteConfig.TransactionMode.IMMEDIATE);
 
         HikariConfig config = new HikariConfig();
@@ -101,6 +105,7 @@ public abstract class Database implements AutoCloseable {
         config.setConnectionTimeout(90_000);
         config.setMaximumPoolSize(50);
         config.setMaxLifetime(0);
+        config.setExceptionOverrideClassName(SQLiteExceptionOverride.class.getName());
         return new HikariDataSource(config);
     }
 }

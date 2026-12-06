@@ -3772,6 +3772,15 @@
       "type": "org.asamk.signal.manager.internal.SignalWebSocketHealthMonitor$KeepAliveSender"
     },
     {
+      "type": "org.asamk.signal.manager.storage.SQLiteExceptionOverride",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
       "type": "org.asamk.signal.manager.storage.SignalAccount$Storage",
       "allDeclaredFields": true,
       "methods": [
