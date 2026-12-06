@@ -242,6 +242,42 @@
       ]
     },
     {
+      "type": "com.sun.crypto.provider.ML_KEM_Impls$K",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.sun.crypto.provider.ML_KEM_Impls$KF3",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.sun.crypto.provider.ML_KEM_Impls$KF5",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.sun.crypto.provider.ML_KEM_Impls$KPG3",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
       "type": "com.sun.crypto.provider.TlsKeyMaterialGenerator",
       "methods": [
         {
@@ -5144,6 +5180,15 @@
       ]
     },
     {
+      "type": "org.bouncycastle.jcajce.provider.asymmetric.dsa.DSASigner$stdDSA",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
       "type": "org.bouncycastle.jcajce.provider.asymmetric.edec.SignatureSpi$Ed25519",
       "methods": [
         {
@@ -5154,6 +5199,15 @@
     },
     {
       "type": "org.bouncycastle.jcajce.provider.asymmetric.edec.SignatureSpi$Ed448",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "org.bouncycastle.jcajce.provider.asymmetric.rsa.DigestSignatureSpi$MD5",
       "methods": [
         {
           "name": "<init>",
@@ -7289,7 +7343,25 @@
       ]
     },
     {
+      "type": "org.signal.network.util.JsonUtil$AciDeserializer",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
       "type": "org.signal.network.util.JsonUtil$IdentityKeyDeserializer",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "org.signal.network.util.JsonUtil$IdentityKeySerializer",
       "methods": [
         {
           "name": "<init>",
@@ -8380,23 +8452,6 @@
       "type": "org.whispersystems.signalservice.api.groupsv2.TemporalCredential[]"
     },
     {
-      "type": "org.whispersystems.signalservice.api.keys.OneTimePreKeyCounts",
-      "allDeclaredFields": true,
-      "methods": [
-        {
-          "name": "<init>",
-          "parameterTypes": []
-        },
-        {
-          "name": "<init>",
-          "parameterTypes": [
-            "int",
-            "int"
-          ]
-        }
-      ]
-    },
-    {
       "type": "org.whispersystems.signalservice.api.link.LinkedDeviceVerificationCodeResponse",
       "allDeclaredFields": true,
       "methods": [
@@ -8415,22 +8470,6 @@
             "int",
             "kotlin.jvm.internal.DefaultConstructorMarker"
           ]
-        }
-      ]
-    },
-    {
-      "type": "org.whispersystems.signalservice.api.link.SetDeviceNameRequest",
-      "allDeclaredFields": true,
-      "methods": [
-        {
-          "name": "<init>",
-          "parameterTypes": [
-            "java.lang.String"
-          ]
-        },
-        {
-          "name": "getDeviceName",
-          "parameterTypes": []
         }
       ]
     },
@@ -8569,125 +8608,6 @@
       ]
     },
     {
-      "type": "org.whispersystems.signalservice.api.push.ServiceId",
-      "allDeclaredFields": true,
-      "methods": [
-        {
-          "name": "<init>",
-          "parameterTypes": [
-            "org.signal.libsignal.protocol.ServiceId"
-          ]
-        },
-        {
-          "name": "equals",
-          "parameterTypes": [
-            "java.lang.Object"
-          ]
-        },
-        {
-          "name": "hashCode",
-          "parameterTypes": []
-        },
-        {
-          "name": "logString",
-          "parameterTypes": []
-        },
-        {
-          "name": "toByteArray",
-          "parameterTypes": []
-        },
-        {
-          "name": "toByteString",
-          "parameterTypes": []
-        },
-        {
-          "name": "toProtocolAddress",
-          "parameterTypes": [
-            "int"
-          ]
-        },
-        {
-          "name": "toString",
-          "parameterTypes": []
-        }
-      ]
-    },
-    {
-      "type": "org.whispersystems.signalservice.api.push.ServiceId$ACI"
-    },
-    {
-      "type": "org.whispersystems.signalservice.api.push.ServiceId$Companion",
-      "allDeclaredFields": true,
-      "methods": [
-        {
-          "name": "equals",
-          "parameterTypes": [
-            "java.lang.Object"
-          ]
-        },
-        {
-          "name": "fromLibSignal",
-          "parameterTypes": [
-            "org.signal.libsignal.protocol.ServiceId"
-          ]
-        },
-        {
-          "name": "hashCode",
-          "parameterTypes": []
-        },
-        {
-          "name": "parseOrNull",
-          "parameterTypes": [
-            "java.lang.String"
-          ]
-        },
-        {
-          "name": "parseOrNull",
-          "parameterTypes": [
-            "java.lang.String",
-            "boolean"
-          ]
-        },
-        {
-          "name": "parseOrNull",
-          "parameterTypes": [
-            "okio.ByteString"
-          ]
-        },
-        {
-          "name": "parseOrNull",
-          "parameterTypes": [
-            "byte[]"
-          ]
-        },
-        {
-          "name": "parseOrThrow",
-          "parameterTypes": [
-            "java.lang.String"
-          ]
-        },
-        {
-          "name": "parseOrThrow",
-          "parameterTypes": [
-            "okio.ByteString"
-          ]
-        },
-        {
-          "name": "parseOrThrow",
-          "parameterTypes": [
-            "byte[]"
-          ]
-        },
-        {
-          "name": "toString",
-          "parameterTypes": []
-        }
-      ]
-    },
-    {
-      "type": "org.whispersystems.signalservice.api.push.ServiceId$PNI"
-    },
-    {
       "type": "org.whispersystems.signalservice.api.push.SignedPreKeyEntity",
       "allDeclaredFields": true,
       "allDeclaredMethods": true,
@@ -8723,10 +8643,6 @@
           ]
         }
       ]
-    },
-    {
-      "type": "org.whispersystems.signalservice.api.ratelimit.SubmitRecaptchaChallengePayload",
-      "allDeclaredFields": true
     },
     {
       "type": "org.whispersystems.signalservice.api.storage.StorageAuthResponse",
@@ -8766,217 +8682,6 @@
       "type": "org.whispersystems.signalservice.api.websocket.SignalWebSocket$DelayedDisconnectThread"
     },
     {
-      "type": "org.whispersystems.signalservice.internal.contacts.crypto.SignatureBodyEntity",
-      "allDeclaredFields": true,
-      "allDeclaredMethods": true,
-      "allDeclaredConstructors": true
-    },
-    {
-      "type": "org.whispersystems.signalservice.internal.contacts.entities.DiscoveryRequest",
-      "allDeclaredFields": true,
-      "allDeclaredMethods": true,
-      "allDeclaredConstructors": true
-    },
-    {
-      "type": "org.whispersystems.signalservice.internal.contacts.entities.DiscoveryResponse",
-      "allDeclaredFields": true,
-      "allDeclaredMethods": true,
-      "allDeclaredConstructors": true
-    },
-    {
-      "type": "org.whispersystems.signalservice.internal.contacts.entities.KeyBackupRequest",
-      "allDeclaredFields": true,
-      "allDeclaredMethods": true,
-      "allDeclaredConstructors": true
-    },
-    {
-      "type": "org.whispersystems.signalservice.internal.contacts.entities.KeyBackupResponse",
-      "allDeclaredFields": true,
-      "allDeclaredMethods": true,
-      "allDeclaredConstructors": true
-    },
-    {
-      "type": "org.whispersystems.signalservice.internal.contacts.entities.MultiRemoteAttestationResponse",
-      "allDeclaredFields": true,
-      "allDeclaredMethods": true,
-      "allDeclaredConstructors": true
-    },
-    {
-      "type": "org.whispersystems.signalservice.internal.contacts.entities.QueryEnvelope",
-      "allDeclaredFields": true,
-      "allDeclaredMethods": true,
-      "allDeclaredConstructors": true
-    },
-    {
-      "type": "org.whispersystems.signalservice.internal.contacts.entities.RemoteAttestationRequest",
-      "allDeclaredFields": true,
-      "allDeclaredMethods": true,
-      "allDeclaredConstructors": true
-    },
-    {
-      "type": "org.whispersystems.signalservice.internal.contacts.entities.RemoteAttestationResponse",
-      "allDeclaredFields": true,
-      "allDeclaredMethods": true,
-      "allDeclaredConstructors": true
-    },
-    {
-      "type": "org.whispersystems.signalservice.internal.contacts.entities.TokenResponse",
-      "allDeclaredFields": true,
-      "allDeclaredMethods": true,
-      "allDeclaredConstructors": true
-    },
-    {
-      "type": "org.whispersystems.signalservice.internal.devices.DeviceNameProtos$DeviceName",
-      "fields": [
-        {
-          "name": "bitField0_"
-        },
-        {
-          "name": "ciphertext_"
-        },
-        {
-          "name": "ephemeralPublic_"
-        },
-        {
-          "name": "syntheticIv_"
-        }
-      ]
-    },
-    {
-      "type": "org.whispersystems.signalservice.internal.keybackup.protos.BackupRequest",
-      "fields": [
-        {
-          "name": "backupId_"
-        },
-        {
-          "name": "bitField0_"
-        },
-        {
-          "name": "data_"
-        },
-        {
-          "name": "pin_"
-        },
-        {
-          "name": "serviceId_"
-        },
-        {
-          "name": "token_"
-        },
-        {
-          "name": "tries_"
-        },
-        {
-          "name": "validFrom_"
-        }
-      ]
-    },
-    {
-      "type": "org.whispersystems.signalservice.internal.keybackup.protos.BackupResponse",
-      "fields": [
-        {
-          "name": "bitField0_"
-        },
-        {
-          "name": "status_"
-        },
-        {
-          "name": "token_"
-        }
-      ]
-    },
-    {
-      "type": "org.whispersystems.signalservice.internal.keybackup.protos.DeleteRequest",
-      "fields": [
-        {
-          "name": "backupId_"
-        },
-        {
-          "name": "bitField0_"
-        },
-        {
-          "name": "serviceId_"
-        }
-      ]
-    },
-    {
-      "type": "org.whispersystems.signalservice.internal.keybackup.protos.Request",
-      "fields": [
-        {
-          "name": "backup_"
-        },
-        {
-          "name": "bitField0_"
-        },
-        {
-          "name": "delete_"
-        },
-        {
-          "name": "restore_"
-        }
-      ]
-    },
-    {
-      "type": "org.whispersystems.signalservice.internal.keybackup.protos.Response",
-      "fields": [
-        {
-          "name": "backup_"
-        },
-        {
-          "name": "bitField0_"
-        },
-        {
-          "name": "delete_"
-        },
-        {
-          "name": "restore_"
-        }
-      ]
-    },
-    {
-      "type": "org.whispersystems.signalservice.internal.keybackup.protos.RestoreRequest",
-      "fields": [
-        {
-          "name": "backupId_"
-        },
-        {
-          "name": "bitField0_"
-        },
-        {
-          "name": "pin_"
-        },
-        {
-          "name": "serviceId_"
-        },
-        {
-          "name": "token_"
-        },
-        {
-          "name": "validFrom_"
-        }
-      ]
-    },
-    {
-      "type": "org.whispersystems.signalservice.internal.keybackup.protos.RestoreResponse",
-      "fields": [
-        {
-          "name": "bitField0_"
-        },
-        {
-          "name": "data_"
-        },
-        {
-          "name": "status_"
-        },
-        {
-          "name": "token_"
-        },
-        {
-          "name": "tries_"
-        }
-      ]
-    },
-    {
       "type": "org.whispersystems.signalservice.internal.push.AttachmentUploadForm",
       "allDeclaredFields": true,
       "methods": [
@@ -9001,12 +8706,6 @@
           ]
         }
       ]
-    },
-    {
-      "type": "org.whispersystems.signalservice.internal.push.AttachmentV2UploadAttributes",
-      "allDeclaredFields": true,
-      "allDeclaredMethods": true,
-      "allDeclaredConstructors": true
     },
     {
       "type": "org.whispersystems.signalservice.internal.push.AuthCredentials",
@@ -9053,12 +8752,6 @@
       ]
     },
     {
-      "type": "org.whispersystems.signalservice.internal.push.ConfirmCodeMessage",
-      "allDeclaredFields": true,
-      "allDeclaredMethods": true,
-      "allDeclaredConstructors": true
-    },
-    {
       "type": "org.whispersystems.signalservice.internal.push.ConfirmUsernameRequest",
       "allDeclaredFields": true,
       "methods": [
@@ -9099,18 +8792,6 @@
       ]
     },
     {
-      "type": "org.whispersystems.signalservice.internal.push.DeviceCode",
-      "allDeclaredFields": true,
-      "allDeclaredMethods": true,
-      "allDeclaredConstructors": true
-    },
-    {
-      "type": "org.whispersystems.signalservice.internal.push.DeviceId",
-      "allDeclaredFields": true,
-      "allDeclaredMethods": true,
-      "allDeclaredConstructors": true
-    },
-    {
       "type": "org.whispersystems.signalservice.internal.push.DeviceInfoList",
       "allDeclaredFields": true,
       "allDeclaredMethods": true,
@@ -9133,16 +8814,6 @@
         },
         {
           "name": "getWebSocketChannel",
-          "parameterTypes": []
-        }
-      ]
-    },
-    {
-      "type": "org.whispersystems.signalservice.internal.push.GetAciByUsernameResponse",
-      "allDeclaredFields": true,
-      "methods": [
-        {
-          "name": "<init>",
           "parameterTypes": []
         }
       ]
@@ -9283,36 +8954,6 @@
       ]
     },
     {
-      "type": "org.whispersystems.signalservice.internal.push.LinkDeviceRequest",
-      "allDeclaredFields": true,
-      "methods": [
-        {
-          "name": "accountAttributes",
-          "parameterTypes": []
-        },
-        {
-          "name": "aciPqLastResortPreKey",
-          "parameterTypes": []
-        },
-        {
-          "name": "aciSignedPreKey",
-          "parameterTypes": []
-        },
-        {
-          "name": "pniPqLastResortPreKey",
-          "parameterTypes": []
-        },
-        {
-          "name": "pniSignedPreKey",
-          "parameterTypes": []
-        },
-        {
-          "name": "verificationCode",
-          "parameterTypes": []
-        }
-      ]
-    },
-    {
       "type": "org.whispersystems.signalservice.internal.push.MismatchedDevices",
       "allDeclaredFields": true,
       "allDeclaredMethods": true,
@@ -9320,16 +8961,6 @@
     },
     {
       "type": "org.whispersystems.signalservice.internal.push.MismatchedDevices$Companion"
-    },
-    {
-      "type": "org.whispersystems.signalservice.internal.push.OneTimePreKeyCounts",
-      "allDeclaredFields": true,
-      "methods": [
-        {
-          "name": "<init>",
-          "parameterTypes": []
-        }
-      ]
     },
     {
       "type": "org.whispersystems.signalservice.internal.push.OutgoingPushMessage",
@@ -9393,12 +9024,6 @@
     },
     {
       "type": "org.whispersystems.signalservice.internal.push.ProofRequiredResponse",
-      "allDeclaredFields": true,
-      "allDeclaredMethods": true,
-      "allDeclaredConstructors": true
-    },
-    {
-      "type": "org.whispersystems.signalservice.internal.push.ProvisioningMessage",
       "allDeclaredFields": true,
       "allDeclaredMethods": true,
       "allDeclaredConstructors": true
@@ -9621,96 +9246,10 @@
       ]
     },
     {
-      "type": "org.whispersystems.signalservice.internal.push.ReserveUsernameRequest",
-      "allDeclaredFields": true
-    },
-    {
-      "type": "org.whispersystems.signalservice.internal.push.ReserveUsernameResponse",
-      "allDeclaredFields": true,
-      "methods": [
-        {
-          "name": "<init>",
-          "parameterTypes": []
-        }
-      ]
-    },
-    {
-      "type": "org.whispersystems.signalservice.internal.push.SendGroupMessageResponse",
-      "allDeclaredFields": true,
-      "methods": [
-        {
-          "name": "<init>",
-          "parameterTypes": []
-        }
-      ]
-    },
-    {
       "type": "org.whispersystems.signalservice.internal.push.SendMessageResponse",
       "allDeclaredFields": true,
       "allDeclaredMethods": true,
       "allDeclaredConstructors": true
-    },
-    {
-      "type": "org.whispersystems.signalservice.internal.push.SenderCertificate",
-      "allDeclaredFields": true,
-      "allDeclaredMethods": true,
-      "allDeclaredConstructors": true
-    },
-    {
-      "type": "org.whispersystems.signalservice.internal.push.SenderCertificate$ByteArrayDesieralizer",
-      "methods": [
-        {
-          "name": "<init>",
-          "parameterTypes": []
-        }
-      ]
-    },
-    {
-      "type": "org.whispersystems.signalservice.internal.push.SetUsernameLinkRequestBody",
-      "allDeclaredFields": true,
-      "methods": [
-        {
-          "name": "<init>",
-          "parameterTypes": [
-            "java.lang.String"
-          ]
-        },
-        {
-          "name": "<init>",
-          "parameterTypes": [
-            "java.lang.String",
-            "boolean"
-          ]
-        },
-        {
-          "name": "getKeepLinkHandle",
-          "parameterTypes": []
-        },
-        {
-          "name": "getUsernameLinkEncryptedValue",
-          "parameterTypes": []
-        }
-      ]
-    },
-    {
-      "type": "org.whispersystems.signalservice.internal.push.SetUsernameLinkResponseBody",
-      "allDeclaredFields": true,
-      "methods": [
-        {
-          "name": "<init>",
-          "parameterTypes": [
-            "java.util.UUID"
-          ]
-        },
-        {
-          "name": "<init>",
-          "parameterTypes": [
-            "java.util.UUID",
-            "int",
-            "kotlin.jvm.internal.DefaultConstructorMarker"
-          ]
-        }
-      ]
     },
     {
       "type": "org.whispersystems.signalservice.internal.push.StaleDevices",
@@ -9782,10 +9321,6 @@
           "parameterTypes": []
         }
       ]
-    },
-    {
-      "type": "org.whispersystems.signalservice.internal.push.SubmitRecaptchaChallengePayload",
-      "allDeclaredFields": true
     },
     {
       "type": "org.whispersystems.signalservice.internal.push.UpdateVerificationSessionRequestBody",
@@ -10333,114 +9868,6 @@
       "allDeclaredFields": true
     },
     {
-      "type": "org.whispersystems.signalservice.internal.util.JsonUtil$AciDeserializer",
-      "methods": [
-        {
-          "name": "<init>",
-          "parameterTypes": []
-        }
-      ]
-    },
-    {
-      "type": "org.whispersystems.signalservice.internal.util.JsonUtil$IdentityKeyDeserializer",
-      "methods": [
-        {
-          "name": "<init>",
-          "parameterTypes": []
-        }
-      ]
-    },
-    {
-      "type": "org.whispersystems.signalservice.internal.util.JsonUtil$IdentityKeySerializer",
-      "methods": [
-        {
-          "name": "<init>",
-          "parameterTypes": []
-        }
-      ]
-    },
-    {
-      "type": "org.whispersystems.signalservice.internal.util.JsonUtil$ServiceIdDeserializer",
-      "methods": [
-        {
-          "name": "<init>",
-          "parameterTypes": []
-        }
-      ]
-    },
-    {
-      "type": "org.whispersystems.signalservice.internal.util.JsonUtil$UuidDeserializer",
-      "methods": [
-        {
-          "name": "<init>",
-          "parameterTypes": []
-        }
-      ]
-    },
-    {
-      "type": "org.whispersystems.signalservice.internal.websocket.WebSocketProtos$WebSocketMessage",
-      "fields": [
-        {
-          "name": "bitField0_"
-        },
-        {
-          "name": "request_"
-        },
-        {
-          "name": "response_"
-        },
-        {
-          "name": "type_"
-        }
-      ]
-    },
-    {
-      "type": "org.whispersystems.signalservice.internal.websocket.WebSocketProtos$WebSocketRequestMessage",
-      "fields": [
-        {
-          "name": "bitField0_"
-        },
-        {
-          "name": "body_"
-        },
-        {
-          "name": "headers_"
-        },
-        {
-          "name": "id_"
-        },
-        {
-          "name": "path_"
-        },
-        {
-          "name": "verb_"
-        }
-      ]
-    },
-    {
-      "type": "org.whispersystems.signalservice.internal.websocket.WebSocketProtos$WebSocketResponseMessage",
-      "fields": [
-        {
-          "name": "bitField0_"
-        },
-        {
-          "name": "body_"
-        },
-        {
-          "name": "headers_"
-        },
-        {
-          "name": "id_"
-        },
-        {
-          "name": "message_"
-        },
-        {
-          "name": "status_"
-        }
-      ]
-    },
-    {
       "type": "sun.awt.image.ByteComponentRaster",
       "jniAccessible": true,
       "fields": [
@@ -10882,6 +10309,24 @@
       ]
     },
     {
+      "type": "sun.security.provider.SHA3$SHA256",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "sun.security.provider.SHA3$SHA512",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
       "type": "sun.security.provider.SHA5$SHA384",
       "methods": [
         {
@@ -10999,6 +10444,15 @@
     },
     {
       "type": "sun.security.rsa.RSASignature$SHA512withRSA",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "sun.security.ssl.DHasKEM",
       "methods": [
         {
           "name": "<init>",
