@@ -1020,7 +1020,8 @@ public class ManagerImpl implements Manager {
                     quotedAttachments,
                     resolveMentions(quote.mentions()),
                     SignalServiceDataMessage.Quote.Type.NORMAL,
-                    quote.textStyles().stream().map(TextStyle::toBodyRange).toList()));
+                    quote.textStyles().stream().map(TextStyle::toBodyRange).toList(),
+                    null));
         }
         if (message.sticker().isPresent()) {
             final var sticker = message.sticker().get();

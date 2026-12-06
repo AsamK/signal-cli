@@ -1552,7 +1552,9 @@ public class SignalAccount implements Closeable {
                         capabilities.getAttachmentBackfill(),
                         capabilities.getSpqr(),
                         capabilities.getUsernameChangeSyncMessage(),
-                        capabilities.getOptionalPhoneNumber()),
+                        capabilities.getOptionalPhoneNumber(),
+                        capabilities.getReplyPrivately(),
+                        capabilities.getAdminRemoveAndDelete()),
                 attributes.getName(),
                 includePniRegistrationId || getPni() != null ? attributes.getPniRegistrationId() : null,
                 recoveryPassword);

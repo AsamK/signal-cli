@@ -381,7 +381,7 @@ public class GroupHelper {
     }
 
     private SendGroupMessageResults terminateGroupV2(final GroupInfoV2 group) throws IOException {
-        final var groupGroupChangePair = context.getGroupV2Helper().terminateGroup(group);
+        final var groupGroupChangePair = context.getGroupV2Helper().terminateGroup(group, false);
         return sendUpdateGroupV2Message(group, groupGroupChangePair.first(), groupGroupChangePair.second());
     }
 

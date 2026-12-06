@@ -93,7 +93,7 @@ final class SignalWebSocketHealthMonitor implements HealthMonitor {
     }
 
     private boolean sendKeepAlives() {
-        return needsKeepAlive && webSocket != null && webSocket.shouldSendKeepAlives();
+        return needsKeepAlive && webSocket != null && webSocket.hasKeepAliveTokens();
     }
 
     @Override

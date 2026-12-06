@@ -40,12 +40,16 @@ public class ServiceConfig {
         final var spqr = true;
         final var usernameSyncChangeMessage = !isPrimaryDevice;
         final var optionalPhoneNumber = !isPrimaryDevice || !hasPhoneNumber;
+        final var replyPrivately = !isPrimaryDevice;
+        final var adminRemoveAndDelete = !isPrimaryDevice;
         return new AccountAttributes.Capabilities(true,
                 true,
                 attachmentBackfill,
                 spqr,
                 usernameSyncChangeMessage,
-                optionalPhoneNumber);
+                optionalPhoneNumber,
+                replyPrivately,
+                adminRemoveAndDelete);
     }
 
     public static ServiceEnvironmentConfig getServiceEnvironmentConfig(

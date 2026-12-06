@@ -7437,17 +7437,6 @@
       ]
     },
     {
-      "type": "org.signal.storageservice.storage.protos.groups.BannedMember",
-      "fields": [
-        {
-          "name": "timestamp_"
-        },
-        {
-          "name": "userId_"
-        }
-      ]
-    },
-    {
       "type": "org.signal.storageservice.storage.protos.groups.Group",
       "fields": [
         {
@@ -7597,14 +7586,6 @@
       ]
     },
     {
-      "type": "org.signal.storageservice.storage.protos.groups.GroupChange$Actions$AddBannedMemberAction",
-      "fields": [
-        {
-          "name": "added_"
-        }
-      ]
-    },
-    {
       "type": "org.signal.storageservice.storage.protos.groups.GroupChange$Actions$AddMemberAction",
       "fields": [
         {
@@ -7616,26 +7597,26 @@
       ]
     },
     {
-      "type": "org.signal.storageservice.storage.protos.groups.GroupChange$Actions$AddPendingMemberAction",
+      "type": "org.signal.storageservice.storage.protos.groups.GroupChange$Actions$AddMemberBannedAction",
       "fields": [
         {
-          "name": "added_"
+          "name": "added"
         }
       ]
     },
     {
-      "type": "org.signal.storageservice.storage.protos.groups.GroupChange$Actions$AddRequestingMemberAction",
+      "type": "org.signal.storageservice.storage.protos.groups.GroupChange$Actions$AddMemberPendingAdminApprovalAction",
       "fields": [
         {
-          "name": "added_"
+          "name": "added"
         }
       ]
     },
     {
-      "type": "org.signal.storageservice.storage.protos.groups.GroupChange$Actions$DeleteBannedMemberAction",
+      "type": "org.signal.storageservice.storage.protos.groups.GroupChange$Actions$AddMemberPendingProfileKeyAction",
       "fields": [
         {
-          "name": "deletedUserId_"
+          "name": "added"
         }
       ]
     },
@@ -7648,18 +7629,26 @@
       ]
     },
     {
-      "type": "org.signal.storageservice.storage.protos.groups.GroupChange$Actions$DeletePendingMemberAction",
+      "type": "org.signal.storageservice.storage.protos.groups.GroupChange$Actions$DeleteMemberBannedAction",
       "fields": [
         {
-          "name": "deletedUserId_"
+          "name": "deletedUserId"
         }
       ]
     },
     {
-      "type": "org.signal.storageservice.storage.protos.groups.GroupChange$Actions$DeleteRequestingMemberAction",
+      "type": "org.signal.storageservice.storage.protos.groups.GroupChange$Actions$DeleteMemberPendingAdminApprovalAction",
       "fields": [
         {
-          "name": "deletedUserId_"
+          "name": "deletedUserId"
+        }
+      ]
+    },
+    {
+      "type": "org.signal.storageservice.storage.protos.groups.GroupChange$Actions$DeleteMemberPendingProfileKeyAction",
+      "fields": [
+        {
+          "name": "deletedUserId"
         }
       ]
     },
@@ -7704,10 +7693,10 @@
       ]
     },
     {
-      "type": "org.signal.storageservice.storage.protos.groups.GroupChange$Actions$ModifyDisappearingMessagesTimerAction",
+      "type": "org.signal.storageservice.storage.protos.groups.GroupChange$Actions$ModifyDisappearingMessageTimerAction",
       "fields": [
         {
-          "name": "timer_"
+          "name": "timer"
         }
       ]
     },
@@ -7761,44 +7750,44 @@
       ]
     },
     {
-      "type": "org.signal.storageservice.storage.protos.groups.GroupChange$Actions$PromotePendingMemberAction",
+      "type": "org.signal.storageservice.storage.protos.groups.GroupChange$Actions$PromoteMemberPendingAdminApprovalAction",
       "fields": [
         {
-          "name": "presentation_"
+          "name": "role"
         },
         {
-          "name": "profileKey_"
-        },
-        {
-          "name": "userId_"
+          "name": "userId"
         }
       ]
     },
     {
-      "type": "org.signal.storageservice.storage.protos.groups.GroupChange$Actions$PromotePendingPniAciMemberProfileKeyAction",
+      "type": "org.signal.storageservice.storage.protos.groups.GroupChange$Actions$PromoteMemberPendingPniAciProfileKeyAction",
       "fields": [
         {
-          "name": "pni_"
+          "name": "pni"
         },
         {
-          "name": "presentation_"
+          "name": "presentation"
         },
         {
-          "name": "profileKey_"
+          "name": "profile_key"
         },
         {
-          "name": "userId_"
+          "name": "user_id"
         }
       ]
     },
     {
-      "type": "org.signal.storageservice.storage.protos.groups.GroupChange$Actions$PromoteRequestingMemberAction",
+      "type": "org.signal.storageservice.storage.protos.groups.GroupChange$Actions$PromoteMemberPendingProfileKeyAction",
       "fields": [
         {
-          "name": "role_"
+          "name": "presentation"
         },
         {
-          "name": "userId_"
+          "name": "profile_key"
+        },
+        {
+          "name": "user_id"
         }
       ]
     },
@@ -7893,33 +7882,44 @@
       ]
     },
     {
-      "type": "org.signal.storageservice.storage.protos.groups.PendingMember",
+      "type": "org.signal.storageservice.storage.protos.groups.MemberBanned",
       "fields": [
         {
-          "name": "addedByUserId_"
+          "name": "timestamp"
         },
         {
-          "name": "member_"
-        },
-        {
-          "name": "timestamp_"
+          "name": "userId"
         }
       ]
     },
     {
-      "type": "org.signal.storageservice.storage.protos.groups.RequestingMember",
+      "type": "org.signal.storageservice.storage.protos.groups.MemberPendingAdminApproval",
       "fields": [
         {
-          "name": "presentation_"
+          "name": "presentation"
         },
         {
-          "name": "profileKey_"
+          "name": "profileKey"
         },
         {
-          "name": "timestamp_"
+          "name": "timestamp"
         },
         {
-          "name": "userId_"
+          "name": "userId"
+        }
+      ]
+    },
+    {
+      "type": "org.signal.storageservice.storage.protos.groups.MemberPendingProfileKey",
+      "fields": [
+        {
+          "name": "addedByUserId"
+        },
+        {
+          "name": "member"
+        },
+        {
+          "name": "timestamp"
         }
       ]
     },
@@ -8623,25 +8623,7 @@
       "allDeclaredConstructors": true
     },
     {
-      "type": "org.whispersystems.signalservice.api.push.SignedPreKeyEntity$ByteArrayDeserializer",
-      "methods": [
-        {
-          "name": "<init>",
-          "parameterTypes": []
-        }
-      ]
-    },
-    {
-      "type": "org.whispersystems.signalservice.api.push.SignedPreKeyEntity$ByteArraySerializer",
-      "methods": [
-        {
-          "name": "<init>",
-          "parameterTypes": []
-        }
-      ]
-    },
-    {
-      "type": "org.whispersystems.signalservice.api.push.exceptions.NonNormalizedPhoneNumberException$JsonResponse",
+      "type": "org.whispersystems.signalservice.api.push.exceptions.NonNormalizedPhoneNumberException$Body",
       "allDeclaredFields": true,
       "methods": [
         {
@@ -8686,9 +8668,6 @@
           "parameterTypes": []
         }
       ]
-    },
-    {
-      "type": "org.whispersystems.signalservice.api.websocket.SignalWebSocket$DelayedDisconnectThread"
     },
     {
       "type": "org.whispersystems.signalservice.internal.push.AttachmentUploadForm",
@@ -8927,24 +8906,6 @@
       ]
     },
     {
-      "type": "org.whispersystems.signalservice.internal.push.KyberPreKeyEntity$ByteArrayDeserializer",
-      "methods": [
-        {
-          "name": "<init>",
-          "parameterTypes": []
-        }
-      ]
-    },
-    {
-      "type": "org.whispersystems.signalservice.internal.push.KyberPreKeyEntity$ByteArraySerializer",
-      "methods": [
-        {
-          "name": "<init>",
-          "parameterTypes": []
-        }
-      ]
-    },
-    {
       "type": "org.whispersystems.signalservice.internal.push.KyberPreKeyEntity$KEMPublicKeyDeserializer",
       "methods": [
         {
@@ -9038,85 +8999,45 @@
       "allDeclaredConstructors": true
     },
     {
-      "type": "org.whispersystems.signalservice.internal.push.ProvisioningProtos$ProvisionEnvelope",
+      "type": "org.whispersystems.signalservice.internal.push.ProvisionMessage",
       "fields": [
         {
-          "name": "bitField0_"
+          "name": "aci"
         },
         {
-          "name": "body_"
+          "name": "aciIdentityKeyPrivate"
         },
         {
-          "name": "publicKey_"
+          "name": "aciIdentityKeyPublic"
+        },
+        {
+          "name": "number"
+        },
+        {
+          "name": "pni"
+        },
+        {
+          "name": "pniIdentityKeyPrivate"
+        },
+        {
+          "name": "pniIdentityKeyPublic"
+        },
+        {
+          "name": "profileKey"
+        },
+        {
+          "name": "provisioningCode"
+        },
+        {
+          "name": "provisioningVersion"
+        },
+        {
+          "name": "readReceipts"
+        },
+        {
+          "name": "userAgent"
         }
       ]
-    },
-    {
-      "type": "org.whispersystems.signalservice.internal.push.ProvisioningProtos$ProvisionMessage",
-      "fields": [
-        {
-          "name": "aciIdentityKeyPrivate_"
-        },
-        {
-          "name": "aciIdentityKeyPublic_"
-        },
-        {
-          "name": "aci_"
-        },
-        {
-          "name": "bitField0_"
-        },
-        {
-          "name": "number_"
-        },
-        {
-          "name": "pniIdentityKeyPrivate_"
-        },
-        {
-          "name": "pniIdentityKeyPublic_"
-        },
-        {
-          "name": "pni_"
-        },
-        {
-          "name": "profileKey_"
-        },
-        {
-          "name": "provisioningCode_"
-        },
-        {
-          "name": "provisioningVersion_"
-        },
-        {
-          "name": "readReceipts_"
-        },
-        {
-          "name": "userAgent_"
-        }
-      ]
-    },
-    {
-      "type": "org.whispersystems.signalservice.internal.push.ProvisioningProtos$ProvisioningUuid",
-      "fields": [
-        {
-          "name": "bitField0_"
-        },
-        {
-          "name": "uuid_"
-        }
-      ]
-    },
-    {
-      "type": "org.whispersystems.signalservice.internal.push.PushServiceSocket$RegistrationLockFailure",
-      "allDeclaredFields": true,
-      "allDeclaredMethods": true,
-      "allDeclaredConstructors": true
-    },
-    {
-      "type": "org.whispersystems.signalservice.internal.push.PushServiceSocket$RegistrationLockV2",
-      "allDeclaredFields": true,
-      "allDeclaredMethods": true,
-      "allDeclaredConstructors": true
     },
     {
       "type": "org.whispersystems.signalservice.internal.push.RegisterAsSecondaryDeviceRequest",
@@ -9150,6 +9071,12 @@
           "parameterTypes": []
         }
       ]
+    },
+    {
+      "type": "org.whispersystems.signalservice.internal.push.RegistrationLockFailure",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
     },
     {
       "type": "org.whispersystems.signalservice.internal.push.RegistrationSessionMetadataJson",
@@ -9595,39 +9522,33 @@
       ]
     },
     {
-      "type": "org.whispersystems.signalservice.internal.sticker.StickerProtos$Pack",
+      "type": "org.whispersystems.signalservice.internal.sticker.Pack",
       "fields": [
         {
-          "name": "author_"
+          "name": "author"
         },
         {
-          "name": "bitField0_"
+          "name": "cover"
         },
         {
-          "name": "cover_"
+          "name": "stickers"
         },
         {
-          "name": "stickers_"
-        },
-        {
-          "name": "title_"
+          "name": "title"
         }
       ]
     },
     {
-      "type": "org.whispersystems.signalservice.internal.sticker.StickerProtos$Pack$Sticker",
+      "type": "org.whispersystems.signalservice.internal.sticker.Pack$Sticker",
       "fields": [
         {
-          "name": "bitField0_"
+          "name": "contentType"
         },
         {
-          "name": "contentType_"
+          "name": "emoji"
         },
         {
-          "name": "emoji_"
-        },
-        {
-          "name": "id_"
+          "name": "id"
         }
       ]
     },
@@ -9644,9 +9565,6 @@
           "parameterTypes": []
         }
       ]
-    },
-    {
-      "type": "org.whispersystems.signalservice.internal.storage.protos.AccountRecord$BackupTierHistory"
     },
     {
       "type": "org.whispersystems.signalservice.internal.storage.protos.AccountRecord$Builder"
