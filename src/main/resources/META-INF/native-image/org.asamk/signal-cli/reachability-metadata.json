@@ -6813,6 +6813,13 @@
           ]
         },
         {
+          "name": "recordReceivedIdentityKey",
+          "parameterTypes": [
+            "long",
+            "long"
+          ]
+        },
+        {
           "name": "removePreKey",
           "parameterTypes": [
             "int"
@@ -7195,6 +7202,12 @@
     {
       "type": "org.signal.libsignal.protocol.state.internal.SignedPreKeyStore",
       "jniAccessible": true
+    },
+    {
+      "type": "org.signal.libsignal.provisioning.ProvisioningPublicKey"
+    },
+    {
+      "type": "org.signal.libsignal.provisioning.RecvProvisionCiphertextState"
     },
     {
       "type": "org.signal.libsignal.usernames.BadDiscriminatorCharacterException",
