@@ -9,6 +9,7 @@ import org.asamk.signal.commands.exceptions.UnexpectedErrorException;
 import org.asamk.signal.commands.exceptions.UserErrorException;
 import org.asamk.signal.manager.Manager;
 import org.asamk.signal.manager.api.AttachmentInvalidException;
+import org.asamk.signal.manager.api.GroupId;
 import org.asamk.signal.manager.api.GroupNotFoundException;
 import org.asamk.signal.manager.api.GroupSendingNotAllowedException;
 import org.asamk.signal.manager.api.InvalidStickerException;
@@ -82,6 +83,8 @@ public class SendCommand implements JsonRpcLocalCommand {
         subparser.addArgument("--quote-timestamp")
                 .type(long.class)
                 .help("Specify the timestamp of a previous message with the recipient or group to add a quote to the new message.");
+        subparser.addArgument("--quote-group-id")
+                .help("Specify the group ID of the original message for a private reply quote.");
         subparser.addArgument("--quote-author").help("Specify the number of the author of the original message.");
         subparser.addArgument("--quote-message").help("Specify the message of the original message.");
         subparser.addArgument("--quote-mention")
@@ -238,12 +241,17 @@ public class SendCommand implements JsonRpcLocalCommand {
             final var quoteAttachments = quoteAttachmentStrings == null
                     ? List.<Message.Quote.Attachment>of()
                     : parseQuoteAttachments(quoteAttachmentStrings);
+            final var quoteGroupIdString = ns.getString("quote-group-id");
+            final var quoteGroupId = quoteGroupIdString == null
+                    ? Optional.<GroupId>empty()
+                    : Optional.of(CommandUtil.getGroupId(quoteGroupIdString));
             quote = new Message.Quote(quoteTimestamp,
                     CommandUtil.getSingleRecipientIdentifier(quoteAuthor, selfNumber),
                     quoteMessage == null ? "" : quoteMessage,
                     quoteMentions,
                     quoteTextStyles,
-                    quoteAttachments);
+                    quoteAttachments,
+                    quoteGroupId);
         } else {
             quote = null;
         }

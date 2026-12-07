@@ -179,12 +179,13 @@ public class DbusReceiveMessageHandler implements Manager.ReceiveMessageHandler 
     }
 
     private Map<String, Variant<?>> getQuoteMap(final MessageEnvelope.Data.Quote quote) {
-        return Map.of("id",
-                new Variant<>(quote.id()),
-                "author",
-                new Variant<>(quote.author().getLegacyIdentifier()),
-                "text",
-                new Variant<>(quote.text().orElse("")));
+        final var quoteMap = new HashMap<String, Variant<?>>();
+        quoteMap.put("id", new Variant<>(quote.id()));
+        quoteMap.put("author", new Variant<>(quote.author().getLegacyIdentifier()));
+        quoteMap.put("text", new Variant<>(quote.text().orElse("")));
+        quote.groupId().ifPresent(groupId -> quoteMap.put("groupId",
+                new Variant<>(groupId.serialize())));
+        return quoteMap;
     }
 
     private Map<String, Variant<? extends Serializable>> getStickerMap(final MessageEnvelope.Data.Sticker sticker) {
