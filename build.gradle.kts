@@ -10,7 +10,7 @@ plugins {
 
 allprojects {
     group = "org.asamk"
-    version = "0.14.11-SNAPSHOT"
+    version = "0.14.11"
 }
 
 java {
