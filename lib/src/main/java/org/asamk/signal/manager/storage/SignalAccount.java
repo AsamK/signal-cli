@@ -1468,6 +1468,7 @@ public class SignalAccount implements Closeable {
 
     public void setUsername(final String username) {
         this.username = username;
+        recipientStore.resolveSelfRecipientTrusted(getSelfRecipientAddress());
         save();
     }
 
