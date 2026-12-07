@@ -57,4 +57,18 @@ class AccountRecordUsernameTest {
             }
         }
     }
+
+    @Test
+    void setUsernameUsesExistingTransaction() throws Exception {
+        try (final var account = createAccount();
+             final var connection = account.getAccountDatabase().getConnection()) {
+            connection.setAutoCommit(false);
+
+            account.setUsername("alice.42", connection);
+
+            final var self = account.getRecipientStore().getRecipient(connection, account.getSelfRecipientId());
+            assertEquals("alice.42", self.getAddress().username().orElseThrow());
+            connection.commit();
+        }
+    }
 }

@@ -188,7 +188,7 @@ public class AccountRecordProcessor extends DefaultStorageRecordProcessor<Signal
                         StorageSyncModels.remoteToLocal(accountProto.phoneNumberSharingMode));
         account.getConfigurationStore().setPhoneNumberUnlisted(connection, accountProto.unlistedPhoneNumber);
 
-        account.setUsername(!accountProto.username.isEmpty() ? accountProto.username : null);
+        account.setUsername(!accountProto.username.isEmpty() ? accountProto.username : null, connection);
         if (accountProto.usernameLink != null) {
             final var usernameLink = accountProto.usernameLink;
             account.setUsernameLink(new UsernameLinkComponents(usernameLink.entropy.toByteArray(),

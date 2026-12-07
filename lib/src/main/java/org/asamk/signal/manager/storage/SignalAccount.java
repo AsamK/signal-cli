@@ -1472,6 +1472,12 @@ public class SignalAccount implements Closeable {
         save();
     }
 
+    public void setUsername(final String username, final Connection connection) throws SQLException {
+        this.username = username;
+        recipientStore.resolveSelfRecipientTrusted(connection, getSelfRecipientAddress());
+        save();
+    }
+
     public UsernameLinkComponents getUsernameLink() {
         return usernameLink;
     }
