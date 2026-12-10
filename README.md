@@ -13,8 +13,8 @@ and D-BUS interface ([man page](https://github.com/AsamK/signal-cli/blob/master/
 For the JSON-RPC interface there's also a simple [example client](https://github.com/AsamK/signal-cli/tree/master/client), written in Rust.
 
 signal-cli needs to be kept up-to-date to keep up with Signal-Server changes.
-The official Signal clients expire after three months and then the Signal-Server can make incompatible changes.
-So signal-cli releases older than three months may not work correctly.
+The official Signal clients expire after two months and then the Signal-Server can make incompatible changes.
+So signal-cli releases older than two months may not work correctly.
 
 ## Installation
 
