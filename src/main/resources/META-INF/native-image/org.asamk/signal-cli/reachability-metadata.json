@@ -3292,7 +3292,10 @@
       "allDeclaredConstructors": true
     },
     {
-      "type": "org.asamk.signal.json.JsonGroupCallUpdate"
+      "type": "org.asamk.signal.json.JsonGroupCallUpdate",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
     },
     {
       "type": "org.asamk.signal.json.JsonGroupInfo",
