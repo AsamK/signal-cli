@@ -6,15 +6,18 @@ import org.asamk.signal.manager.api.GroupId;
 import org.asamk.signal.manager.api.MessageEnvelope;
 import org.asamk.signal.manager.api.RecipientAddress;
 import org.freedesktop.dbus.bin.EmbeddedDBusDaemon;
+import org.freedesktop.dbus.config.DBusSysProps;
 import org.freedesktop.dbus.connections.BusAddress;
 import org.freedesktop.dbus.connections.impl.DBusConnection;
 import org.freedesktop.dbus.connections.impl.DBusConnectionBuilder;
+import org.freedesktop.dbus.exceptions.DBusException;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.io.TempDir;
 
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Optional;
@@ -32,6 +35,7 @@ class DbusReceiveMessageHandlerTest {
 
     private static final String SENDER_ACI = "22222222-2222-4222-8222-222222222222";
     private static final GroupId GROUP_ID = GroupId.unknownVersion(new byte[32]);
+    private static final String MACHINE_ID = "0123456789abcdef0123456789abcdef";
 
     @TempDir
     Path tempDir;
@@ -47,17 +51,40 @@ class DbusReceiveMessageHandlerTest {
         final var address = BusAddress.of("unix:path=" + tempDir.resolve("bus"));
         daemon = new EmbeddedDBusDaemon(address.getListenerAddress());
         daemon.startInBackgroundAndWait(10_000);
-        senderConnection = DBusConnectionBuilder.forAddress(address).withShared(false).build();
-        receiverConnection = DBusConnectionBuilder.forAddress(address).withShared(false).build();
+        final var machineIdFile = Files.writeString(tempDir.resolve("machine-id"), MACHINE_ID);
+        senderConnection = connect(address, machineIdFile);
+        receiverConnection = connect(address, machineIdFile);
         receiverConnection.addSigHandler(Signal.MessageReceived.class, messages::add);
         receiverConnection.addSigHandler(Signal.MessageReceivedV2.class, messagesV2::add);
     }
 
     @AfterEach
     void tearDown() throws Exception {
-        receiverConnection.close();
-        senderConnection.close();
-        daemon.close();
+        if (receiverConnection != null) {
+            receiverConnection.close();
+        }
+        if (senderConnection != null) {
+            senderConnection.close();
+        }
+        if (daemon != null) {
+            daemon.close();
+        }
+    }
+
+    // dbus-java needs a non-empty machine-id file, which build containers often don't have. Only the session bus
+    // builder takes the path of one, so the session bus address is set to the embedded daemon while building.
+    private static DBusConnection connect(final BusAddress address, final Path machineIdFile) throws DBusException {
+        final var previousAddress = System.getProperty(DBusSysProps.DBUS_SESSION_BUS_ADDRESS);
+        System.setProperty(DBusSysProps.DBUS_SESSION_BUS_ADDRESS, address.toString());
+        try {
+            return DBusConnectionBuilder.forSessionBus(machineIdFile.toString()).withShared(false).build();
+        } finally {
+            if (previousAddress == null) {
+                System.clearProperty(DBusSysProps.DBUS_SESSION_BUS_ADDRESS);
+            } else {
+                System.setProperty(DBusSysProps.DBUS_SESSION_BUS_ADDRESS, previousAddress);
+            }
+        }
     }
 
     @Test
