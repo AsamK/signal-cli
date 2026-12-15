@@ -98,6 +98,7 @@ import java.nio.channels.Channels;
 import java.nio.channels.ClosedChannelException;
 import java.nio.channels.FileChannel;
 import java.nio.channels.FileLock;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.sql.Connection;
 import java.sql.SQLException;
@@ -1086,6 +1087,14 @@ public class SignalAccount implements Closeable {
     }
 
     private void save() {
+        try {
+            saveChecked();
+        } catch (Exception e) {
+            logger.error("Error saving file: {}", e.getMessage(), e);
+        }
+    }
+
+    private void saveChecked() throws IOException {
         synchronized (fileChannel) {
             final var base64 = Base64.getEncoder();
             final var storage = new Storage(CURRENT_STORAGE_VERSION,
@@ -1109,18 +1118,14 @@ public class SignalAccount implements Closeable {
                     profileKey == null ? null : base64.encodeToString(profileKey.serialize()),
                     usernameLink == null ? null : base64.encodeToString(usernameLink.getEntropy()),
                     usernameLink == null ? null : usernameLink.getServerId().toString());
-            try {
-                try (var output = new ByteArrayOutputStream()) {
-                    // Write to memory first to prevent corrupting the file in case of serialization errors
-                    jsonProcessor.writeValue(output, storage);
-                    var input = new ByteArrayInputStream(output.toByteArray());
-                    fileChannel.position(0);
-                    input.transferTo(Channels.newOutputStream(fileChannel));
-                    fileChannel.truncate(fileChannel.position());
-                    fileChannel.force(false);
-                }
-            } catch (Exception e) {
-                logger.error("Error saving file: {}", e.getMessage(), e);
+            try (var output = new ByteArrayOutputStream()) {
+                // Write to memory first to prevent corrupting the file in case of serialization errors
+                jsonProcessor.writeValue(output, storage);
+                var input = new ByteArrayInputStream(output.toByteArray());
+                fileChannel.position(0);
+                input.transferTo(Channels.newOutputStream(fileChannel));
+                fileChannel.truncate(fileChannel.position());
+                fileChannel.force(false);
             }
         }
     }
@@ -1790,6 +1795,32 @@ public class SignalAccount implements Closeable {
         save();
     }
 
+    public String getRecoveryKeyRotationSnapshot() throws IOException {
+        synchronized (fileChannel) {
+            return Files.readString(getFileName(dataPath, accountPath).toPath(), StandardCharsets.UTF_8);
+        }
+    }
+
+    public void setAccountEntropyPoolForRotation(final AccountEntropyPool next) throws IOException {
+        if (next == null) {
+            throw new IllegalArgumentException("A recovery key is required");
+        }
+        final var previousPool = accountEntropyPool;
+        final var previousStorageKey = storageKey;
+        final var previousMasterKey = pinMasterKey;
+        accountEntropyPool = next;
+        storageKey = null;
+        pinMasterKey = null;
+        try {
+            saveChecked();
+        } catch (IOException | RuntimeException e) {
+            accountEntropyPool = previousPool;
+            storageKey = previousStorageKey;
+            pinMasterKey = previousMasterKey;
+            throw new IOException("Failed to persist the recovery key; repair local storage before resuming");
+        }
+    }
+
     public boolean needsStorageKeyMigration() {
         return isPrimaryDevice() && (storageKey != null || pinMasterKey != null);
     }
@@ -1812,6 +1843,9 @@ public class SignalAccount implements Closeable {
     }
 
     public String getRecoveryPassword() {
+        if (number == null && isPrimaryDevice() && accountEntropyPool != null && registrationLockPin == null) {
+            return accountEntropyPool.deriveMasterKey().deriveRegistrationRecoveryPassword();
+        }
         final var masterKey = getPinBackedMasterKey();
         if (masterKey == null) {
             return null;
