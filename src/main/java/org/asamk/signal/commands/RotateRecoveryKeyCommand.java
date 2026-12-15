@@ -10,6 +10,7 @@ import org.asamk.signal.commands.exceptions.IOErrorException;
 import org.asamk.signal.commands.exceptions.UserErrorException;
 import org.asamk.signal.manager.Manager;
 import org.asamk.signal.manager.api.NotPrimaryDeviceException;
+import org.asamk.signal.manager.api.RecoveryKeyRotationException;
 import org.asamk.signal.manager.api.UnsupportedRecoveryKeyRotationException;
 import org.asamk.signal.output.JsonWriter;
 import org.asamk.signal.output.OutputWriter;
@@ -63,6 +64,9 @@ public class RotateRecoveryKeyCommand implements LocalCommand {
             throw new UserErrorException("This command doesn't work on linked devices.");
         } catch (UnsupportedRecoveryKeyRotationException e) {
             throw new UserErrorException(e.getMessage());
+        } catch (RecoveryKeyRotationException e) {
+            throw new IOErrorException(e.getMessage()
+                    + ". Resume with the SAME operation id; do not start a new rotation.", null);
         } catch (IOException | RuntimeException e) {
             throw new IOErrorException("Recovery key rotation did not complete. "
                     + "Resume with the SAME operation id; do not start a new rotation.", null);

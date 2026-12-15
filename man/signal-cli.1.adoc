@@ -179,6 +179,10 @@ the result has `operationId` and `recoveryKey` fields. Treat stdout as a secret:
 save it in a private file and never include it in logs or bug reports.
 The same completed operation returns the same result without another server call.
 No error is retried automatically by this command.
+Errors identify the failed phase and, when exposed by the SDK, the HTTP status
+or typed server rejection reason. Verbose logging records phase progress, not
+keys, snapshots or arbitrary server response bodies. Raw exception messages and
+causes are not forwarded, since they may contain recovery credentials.
 
 === verify
 

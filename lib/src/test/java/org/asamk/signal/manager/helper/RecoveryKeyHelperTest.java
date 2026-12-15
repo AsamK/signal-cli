@@ -2,6 +2,8 @@ package org.asamk.signal.manager.helper;
 
 import org.asamk.signal.manager.Settings;
 import org.asamk.signal.manager.api.NotPrimaryDeviceException;
+import org.asamk.signal.manager.api.RecoveryKeyRotationException;
+import org.asamk.signal.manager.api.RecoveryKeyRotationException.Phase;
 import org.asamk.signal.manager.api.ServiceEnvironment;
 import org.asamk.signal.manager.api.UnsupportedRecoveryKeyRotationException;
 import org.asamk.signal.manager.storage.RecoveryKeyRotationStore;
@@ -10,6 +12,8 @@ import org.asamk.signal.manager.storage.SignalAccount;
 import org.asamk.signal.manager.util.KeyUtils;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.signal.core.models.AccountEntropyPool;
 import org.signal.core.models.ServiceId.ACI;
 import org.whispersystems.signalservice.api.messages.multidevice.DeviceInfo;
@@ -24,6 +28,7 @@ import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -302,6 +307,23 @@ class RecoveryKeyHelperTest {
         }
     }
 
+    @ParameterizedTest
+    @CsvSource({"check,CHECK_ACCOUNT", "prepare,READ_STORAGE", "server,UPDATE_SERVER", "storage,MIGRATE_STORAGE"})
+    void failuresExposeTheirPhaseWithoutRecoveryMaterial(final String step, final Phase phase) throws Exception {
+        try (final var account = createAccount()) {
+            final var backend = new Backend(account);
+            backend.failure = step;
+            final var previousKey = account.getAccountEntropyPool().getValue();
+            final var error = assertThrows(RecoveryKeyRotationException.class,
+                    () -> new RecoveryKeyHelper(account, backend).rotate(UUID.randomUUID()));
+            assertEquals(phase, error.getPhase());
+            assertEquals("IOException", error.getReason());
+            assertFalse(error.toString().contains(previousKey));
+            assertFalse(error.toString().contains(account.getAccountEntropyPool().getValue()));
+            assertNull(error.getCause());
+        }
+    }
+
     private SignalAccount createAccount() throws Exception {
         final var account = SignalAccount.create(directory.toFile(),
                 "account", null, ACI.parseOrThrow("11111111-1111-4111-8111-111111111111"),
@@ -336,7 +358,7 @@ class RecoveryKeyHelperTest {
 
         @Override
         public void checkSupportedAccount() throws IOException, UnsupportedRecoveryKeyRotationException {
-            calls.add("check");
+            step("check");
             if (unsupported) {
                 throw new UnsupportedRecoveryKeyRotationException("Synthetic unsupported server configuration");
             }
@@ -366,7 +388,7 @@ class RecoveryKeyHelperTest {
         private void step(final String name) throws IOException {
             calls.add(name);
             if (name.equals(failure)) {
-                throw new IOException("Synthetic failure");
+                throw new IOException(account.getAccountEntropyPool().getValue());
             }
         }
     }

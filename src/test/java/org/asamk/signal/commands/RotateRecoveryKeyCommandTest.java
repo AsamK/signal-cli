@@ -9,6 +9,8 @@ import org.asamk.signal.commands.exceptions.IOErrorException;
 import org.asamk.signal.commands.exceptions.UserErrorException;
 import org.asamk.signal.manager.Manager;
 import org.asamk.signal.manager.api.NotPrimaryDeviceException;
+import org.asamk.signal.manager.api.RecoveryKeyRotationException;
+import org.asamk.signal.manager.api.RecoveryKeyRotationException.Phase;
 import org.asamk.signal.manager.api.UnsupportedRecoveryKeyRotationException;
 import org.asamk.signal.output.JsonWriter;
 import org.junit.jupiter.api.Test;
@@ -95,6 +97,22 @@ class RotateRecoveryKeyCommandTest {
         assertFalse(error.toString().contains(SECRET));
         assertNull(output.get());
         assertEquals(1, calls.get());
+    }
+
+    @Test
+    void safePhaseAndReasonReachTheCallerThroughTheStandardCliError() {
+        final var output = new AtomicReference<Object>();
+        final var failure = new RecoveryKeyRotationException(Phase.CHECK_MFA,
+                new IOException(SECRET));
+        final var error = assertThrows(IOErrorException.class,
+                () -> new RotateRecoveryKeyCommand().handleCommand(arguments(true, OPERATION),
+                        manager(new AtomicInteger(), failure), (JsonWriter) output::set));
+        assertTrue(error.getMessage().contains("CHECK_MFA"));
+        assertTrue(error.getMessage().contains("IOException"));
+        assertTrue(error.getMessage().contains("SAME operation id"));
+        assertFalse(error.toString().contains(SECRET));
+        assertNull(error.getCause());
+        assertNull(output.get());
     }
 
     @Test
