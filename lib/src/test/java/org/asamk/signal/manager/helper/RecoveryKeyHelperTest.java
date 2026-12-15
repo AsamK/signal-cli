@@ -276,6 +276,32 @@ class RecoveryKeyHelperTest {
         }
     }
 
+    @Test
+    void numericJournalStageCannotTurnAFailedServerUpdateIntoSuccess() throws Exception {
+        final var operationId = UUID.randomUUID();
+        try (final var account = createAccount()) {
+            final var backend = new Backend(account);
+            final var previousRecoveryPassword = backend.acceptedRecoveryPassword;
+            backend.failure = "server";
+            assertThrows(IOException.class, () -> new RecoveryKeyHelper(account, backend).rotate(operationId));
+            assertEquals(Stage.ACTIVE, journal(account).stage());
+            assertEquals(previousRecoveryPassword, backend.acceptedRecoveryPassword);
+            try (final var connection = account.getAccountDatabase().getConnection();
+                 final var statement = connection.prepareStatement(
+                         "UPDATE key_value SET value = replace(value, ?, ?) WHERE key = ?")) {
+                statement.setString(1, "\"stage\":\"ACTIVE\"");
+                statement.setString(2, "\"stage\":2");
+                statement.setString(3, "recovery-key-rotation");
+                assertEquals(1, statement.executeUpdate());
+            }
+            backend.calls.clear();
+            backend.failure = null;
+            assertThrows(IOException.class, () -> new RecoveryKeyHelper(account, backend).rotate(operationId));
+            assertEquals(List.of(), backend.calls);
+            assertEquals(previousRecoveryPassword, backend.acceptedRecoveryPassword);
+        }
+    }
+
     private SignalAccount createAccount() throws Exception {
         final var account = SignalAccount.create(directory.toFile(),
                 "account", null, ACI.parseOrThrow("11111111-1111-4111-8111-111111111111"),
@@ -301,9 +327,11 @@ class RecoveryKeyHelperTest {
         final List<String> submittedKeys = new ArrayList<>();
         String failure;
         boolean unsupported;
+        String acceptedRecoveryPassword;
 
         Backend(final SignalAccount account) {
             this.account = account;
+            this.acceptedRecoveryPassword = account.getRecoveryPassword();
         }
 
         @Override
@@ -326,6 +354,7 @@ class RecoveryKeyHelperTest {
             assertEquals(next.deriveMasterKey().deriveRegistrationRecoveryPassword(), account.getRecoveryPassword());
             submittedKeys.add(next.getValue());
             step("server");
+            acceptedRecoveryPassword = next.deriveMasterKey().deriveRegistrationRecoveryPassword();
         }
 
         @Override

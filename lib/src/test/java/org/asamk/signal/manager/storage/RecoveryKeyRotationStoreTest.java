@@ -1,10 +1,13 @@
 package org.asamk.signal.manager.storage;
 
 import com.fasterxml.jackson.databind.json.JsonMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 
 import org.asamk.signal.manager.storage.RecoveryKeyRotationStore.Stage;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.signal.core.models.AccountEntropyPool;
 
 import java.io.IOException;
@@ -180,6 +183,48 @@ class RecoveryKeyRotationStoreTest {
                 assertFalse(error.toString().contains(valid.previousEntropyPool()));
                 assertThrows(IOException.class,
                         () -> store.begin(UUID.randomUUID(), AccountEntropyPool.Companion.generate(), "{}"));
+            }
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "0", "1", "2", "3", "-1", "2147483648", "1.0", "1e0",
+            "\"0\"", "\"1\"", "\"2\"", "\"3\"", "true", "false", "null", "[]", "{}",
+            "\"prepared\"", "\"PREPARED \"", "\" ACTIVE\""
+    })
+    void stageMustBeAnExactEnumNameRatherThanAnOrdinalOrCoercedValue(final String token) throws Exception {
+        try (final var database = database()) {
+            final var store = new RecoveryKeyRotationStore(database);
+            final var valid = store.begin(UUID.randomUUID(), AccountEntropyPool.Companion.generate(), "{}");
+            final var mapper = JsonMapper.builder().build();
+            final ObjectNode object = mapper.valueToTree(valid);
+            object.set("stage", mapper.readTree(token));
+            if (token.equals("3") || token.equals("\"3\"")) {
+                object.putNull("previousEntropyPool");
+                object.putNull("accountSnapshot");
+            }
+            final var invalid = mapper.writeValueAsString(object);
+            try (final var connection = database.getConnection();
+                 final var statement = connection.prepareStatement("UPDATE key_value SET value = ? WHERE key = ?")) {
+                statement.setString(1, invalid);
+                statement.setString(2, "recovery-key-rotation");
+                statement.executeUpdate();
+            }
+            final var error = assertThrows(IOException.class, store::get);
+            assertNull(error.getCause());
+            assertFalse(error.toString().contains(valid.nextEntropyPool()));
+            assertFalse(error.toString().contains(valid.previousEntropyPool()));
+            assertThrows(IOException.class,
+                    () -> store.begin(valid.operationId(), AccountEntropyPool.Companion.generate(), "{}"));
+            assertThrows(IOException.class, () -> store.advance(valid.operationId(), Stage.SERVER_UPDATED));
+            try (final var connection = database.getConnection();
+                 final var statement = connection.prepareStatement("SELECT value FROM key_value WHERE key = ?")) {
+                statement.setString(1, "recovery-key-rotation");
+                try (final var result = statement.executeQuery()) {
+                    assertTrue(result.next());
+                    assertEquals(invalid, result.getString(1));
+                }
             }
         }
     }

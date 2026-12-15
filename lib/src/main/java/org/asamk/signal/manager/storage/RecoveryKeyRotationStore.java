@@ -21,6 +21,7 @@ public final class RecoveryKeyRotationStore {
     private static final JsonMapper mapper = JsonMapper.builder()
             .enable(StreamReadFeature.STRICT_DUPLICATE_DETECTION)
             .enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS)
+            .enable(DeserializationFeature.FAIL_ON_NUMBERS_FOR_ENUMS)
             .build();
 
     private final AccountDatabase database;
@@ -176,11 +177,14 @@ public final class RecoveryKeyRotationStore {
                     if (value == null) {
                         throw new IOException("Invalid recovery-key rotation state");
                     }
-                    final var rotation = mapper.readValue(value, Rotation.class);
-                    if (rotation == null) {
+                    final var node = mapper.readTree(value);
+                    final var stage = node == null ? null : node.get("stage");
+                    if (stage == null || !stage.isTextual()) {
                         throw new IOException("Invalid recovery-key rotation state");
                     }
-                    return rotation;
+                    // Reject ordinal strings and whitespace coercion before binding the enum.
+                    Stage.valueOf(stage.textValue());
+                    return mapper.treeToValue(node, Rotation.class);
                 } catch (IllegalArgumentException | IOException e) {
                     // JSON exceptions can quote the secret-bearing input. Never propagate them.
                     throw new IOException("Invalid recovery-key rotation state");
