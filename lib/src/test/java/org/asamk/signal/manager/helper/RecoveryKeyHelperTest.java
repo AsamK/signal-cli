@@ -16,17 +16,22 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.signal.core.models.AccountEntropyPool;
 import org.signal.core.models.ServiceId.ACI;
+import org.signal.libsignal.net.LinkedDevice;
+import org.signal.libsignal.net.RequestResult;
 import org.whispersystems.signalservice.api.messages.multidevice.DeviceInfo;
 
 import java.io.IOException;
 import java.nio.channels.FileChannel;
 import java.nio.file.Path;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
 
+import static org.asamk.signal.manager.util.Utils.handleResponseExceptionSuspend;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
@@ -189,8 +194,8 @@ class RecoveryKeyHelperTest {
 
     @Test
     void remoteDeviceCheckRequiresExactlyTheExpectedPrimary() throws Exception {
-        final var primary = new DeviceInfo(1, "primary", 1, 1, null);
-        final var linked = new DeviceInfo(2, "linked", 1, 1, null);
+        final var primary = new LinkedDevice(1, new byte[0], Instant.EPOCH, 1, new byte[0]);
+        final var linked = new LinkedDevice(2, new byte[0], Instant.EPOCH, 1, new byte[0]);
         RecoveryKeyHelper.requireSinglePrimaryDevice(List.of(primary), 1);
         assertThrows(UnsupportedRecoveryKeyRotationException.class,
                 () -> RecoveryKeyHelper.requireSinglePrimaryDevice(null, 1));
@@ -201,7 +206,25 @@ class RecoveryKeyHelperTest {
         assertThrows(UnsupportedRecoveryKeyRotationException.class,
                 () -> RecoveryKeyHelper.requireSinglePrimaryDevice(List.of(primary, linked), 1));
         assertThrows(UnsupportedRecoveryKeyRotationException.class,
-                () -> RecoveryKeyHelper.requireSinglePrimaryDevice(Arrays.asList((DeviceInfo) null), 1));
+                () -> RecoveryKeyHelper.requireSinglePrimaryDevice(Arrays.asList((LinkedDevice) null), 1));
+    }
+
+    @Test
+    void deviceValidationAcceptsTheActualSdkDto() throws Exception {
+        final var device = new LinkedDevice(1, new byte[0], Instant.EPOCH, 1, new byte[0]);
+        final List<LinkedDevice> devices = handleResponseExceptionSuspend(
+                continuation -> new RequestResult.Success<>(List.of(device)));
+        final var validator = RecoveryKeyHelper.class.getDeclaredMethod(
+                "requireSinglePrimaryDevice", List.class, int.class);
+        validator.setAccessible(true);
+        assertDoesNotThrow(() -> validator.invoke(null, devices, 1));
+    }
+
+    @Test
+    void legacyDeviceDtoIsRejectedInsteadOfCastingOrAcceptingIt() {
+        final var legacy = new DeviceInfo(1, "primary", 1, 1, null);
+        assertThrows(UnsupportedRecoveryKeyRotationException.class,
+                () -> RecoveryKeyHelper.requireSinglePrimaryDevice(List.of(legacy), 1));
     }
 
     @Test

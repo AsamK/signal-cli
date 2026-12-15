@@ -8,9 +8,9 @@ import org.asamk.signal.manager.storage.RecoveryKeyRotationStore;
 import org.asamk.signal.manager.storage.RecoveryKeyRotationStore.Stage;
 import org.asamk.signal.manager.storage.SignalAccount;
 import org.signal.core.models.AccountEntropyPool;
+import org.signal.libsignal.net.LinkedDevice;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.whispersystems.signalservice.api.messages.multidevice.DeviceInfo;
 
 import java.io.IOException;
 import java.util.List;
@@ -42,7 +42,7 @@ public final class RecoveryKeyHelper {
             @Override
             public void checkSupportedAccount() throws IOException, UnsupportedRecoveryKeyRotationException {
                 final var dependencies = context.getDependencies();
-                final List<DeviceInfo> devices = attempt(Phase.CHECK_DEVICES,
+                final List<LinkedDevice> devices = attempt(Phase.CHECK_DEVICES,
                         () -> handleResponseExceptionSuspend(cont -> dependencies.getLinkDeviceApi().getDevices(cont)));
                 requireSinglePrimaryDevice(devices, context.getAccount().getDeviceId());
                 final List<?> mfaKeys = attempt(Phase.CHECK_MFA,
@@ -182,10 +182,10 @@ public final class RecoveryKeyHelper {
         }
     }
 
-    static void requireSinglePrimaryDevice(final List<DeviceInfo> devices, final int primaryId)
+    static void requireSinglePrimaryDevice(final List<?> devices, final int primaryId)
             throws UnsupportedRecoveryKeyRotationException {
-        if (devices == null || devices.size() != 1 || devices.getFirst() == null
-                || devices.getFirst().getId() != primaryId) {
+        if (devices == null || devices.size() != 1 || !(devices.getFirst() instanceof LinkedDevice device)
+                || device.getId() != primaryId) {
             throw new UnsupportedRecoveryKeyRotationException(
                     "Recovery key rotation requires exactly one device: the current primary");
         }
