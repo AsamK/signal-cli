@@ -56,10 +56,7 @@ public class DbusReceiveMessageHandler implements Manager.ReceiveMessageHandler 
                     .map(MessageEnvelope.Data.GroupContext::groupId)
                     .map(GroupId::serialize)
                     .orElseGet(() -> new byte[0]);
-            var isGroupUpdate = message.groupContext()
-                    .map(MessageEnvelope.Data.GroupContext::isGroupUpdate)
-                    .orElse(false);
-            if (!message.isEndSession() && !isGroupUpdate) {
+            if (!message.isEndSession()) {
                 conn.sendMessage(new Signal.MessageReceived(objectPath,
                         message.timestamp(),
                         senderString,
