@@ -67,6 +67,7 @@ import org.asamk.signal.manager.api.TextStyle;
 import org.asamk.signal.manager.api.TurnServer;
 import org.asamk.signal.manager.api.TypingAction;
 import org.asamk.signal.manager.api.UnregisteredRecipientException;
+import org.asamk.signal.manager.api.UnsupportedRecoveryKeyRotationException;
 import org.asamk.signal.manager.api.UpdateGroup;
 import org.asamk.signal.manager.api.UpdateProfile;
 import org.asamk.signal.manager.api.UserStatus;
@@ -76,6 +77,7 @@ import org.asamk.signal.manager.api.VerificationMethodNotAvailableException;
 import org.asamk.signal.manager.config.ServiceEnvironmentConfig;
 import org.asamk.signal.manager.helper.AccountFileUpdater;
 import org.asamk.signal.manager.helper.Context;
+import org.asamk.signal.manager.helper.RecoveryKeyHelper;
 import org.asamk.signal.manager.helper.RecipientHelper.RegisteredUser;
 import org.asamk.signal.manager.jobs.RefreshRecipientsJob;
 import org.asamk.signal.manager.jobs.SyncStorageJob;
@@ -142,6 +144,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
@@ -366,6 +369,15 @@ public class ManagerImpl implements Manager {
     public Configuration getConfiguration() {
         final var configurationStore = account.getConfigurationStore();
         return Configuration.from(configurationStore);
+    }
+
+    @Override
+    public String rotateRecoveryKey(final UUID operationId)
+            throws IOException, NotPrimaryDeviceException, UnsupportedRecoveryKeyRotationException {
+        if (receiveThread != null) {
+            throw new IOException("Stop the receiving daemon before rotating the recovery key");
+        }
+        return new RecoveryKeyHelper(context).rotate(operationId);
     }
 
     @Override

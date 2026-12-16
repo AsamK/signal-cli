@@ -48,6 +48,7 @@ import org.asamk.signal.manager.api.StickerPackUrl;
 import org.asamk.signal.manager.api.TurnServer;
 import org.asamk.signal.manager.api.TypingAction;
 import org.asamk.signal.manager.api.UnregisteredRecipientException;
+import org.asamk.signal.manager.api.UnsupportedRecoveryKeyRotationException;
 import org.asamk.signal.manager.api.UpdateGroup;
 import org.asamk.signal.manager.api.UpdateProfile;
 import org.asamk.signal.manager.api.UserStatus;
@@ -68,6 +69,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
 
 public interface Manager extends Closeable {
 
@@ -123,6 +125,14 @@ public interface Manager extends Closeable {
             final Boolean discoverableByNumber,
             final Boolean numberSharing
     ) throws IOException;
+
+    /**
+     * Rotates a numberless primary account's recovery key and returns the new secret.
+     * Reusing an operation identifier resumes that rotation rather than generating another key.
+     * Accounts with a PIN, second-factor keys, linked devices or Secure Backups are not supported.
+     */
+    String rotateRecoveryKey(UUID operationId)
+            throws IOException, NotPrimaryDeviceException, UnsupportedRecoveryKeyRotationException;
 
     Configuration getConfiguration();
 
