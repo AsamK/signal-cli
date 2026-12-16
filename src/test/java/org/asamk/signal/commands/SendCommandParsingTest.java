@@ -179,6 +179,44 @@ class SendCommandParsingTest {
     }
 
     @Test
+    void cliPassesQuoteGroupIdForPrivateReply() throws Exception {
+        final var parser = ArgumentParsers.newFor("signal-cli", DefaultSettings.VERSION_0_9_0_DEFAULT_SETTINGS)
+                .includeArgumentNamesAsKeysInResult(true)
+                .build();
+        new SendCommand().attachToSubparser(parser.addSubparsers().addParser("send"));
+        final var groupId = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";
+        final var message = send(parser.parseArgs(new String[]{
+                "send",
+                "--note-to-self",
+                "-m",
+                "hello",
+                "--quote-timestamp",
+                "123",
+                "--quote-author",
+                "+15550000000",
+                "--quote-group-id",
+                groupId
+        }));
+
+        assertTrue(message.quote().isPresent());
+        assertEquals(groupId, message.quote().get().groupId().get().toBase64());
+    }
+
+    @Test
+    void jsonRpcPassesQuoteGroupIdForPrivateReply() throws Exception {
+        final var groupId = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";
+        final var message = send(new JsonRpcNamespace(Map.of(
+                "noteToSelf", true,
+                "message", "hello",
+                "quoteTimestamp", 123L,
+                "quoteAuthor", "+15550000000",
+                "quoteGroupId", groupId)));
+
+        assertTrue(message.quote().isPresent());
+        assertEquals(groupId, message.quote().get().groupId().get().toBase64());
+    }
+
+    @Test
     void jsonRpcPassesTimestampIntoTheSentMessage() throws Exception {
         final var timestamp = System.currentTimeMillis() - 5000;
         final var message = send(timestampNamespace(timestamp));

@@ -1,8 +1,7 @@
 package org.asamk.signal.manager.api;
 
 import org.asamk.signal.manager.util.Utils;
-import org.signal.libsignal.protocol.InvalidKeyException;
-import org.signal.libsignal.protocol.ecc.ECPublicKey;
+import org.signal.libsignal.provisioning.ProvisioningPublicKey;
 
 import java.net.URI;
 import java.net.URISyntaxException;
@@ -12,7 +11,7 @@ import java.util.Base64;
 
 import static org.whispersystems.signalservice.internal.util.Util.isEmpty;
 
-public record DeviceLinkUrl(String deviceIdentifier, ECPublicKey deviceKey) {
+public record DeviceLinkUrl(String deviceIdentifier, ProvisioningPublicKey deviceKey) {
 
     public static DeviceLinkUrl parseDeviceLinkUri(URI linkUri) throws InvalidDeviceLinkException {
         final var rawQuery = linkUri.getRawQuery();
@@ -34,10 +33,10 @@ public record DeviceLinkUrl(String deviceIdentifier, ECPublicKey deviceKey) {
         } catch (IllegalArgumentException e) {
             throw new InvalidDeviceLinkException("Invalid device link uri", e);
         }
-        ECPublicKey deviceKey;
+        ProvisioningPublicKey deviceKey;
         try {
-            deviceKey = new ECPublicKey(publicKeyBytes);
-        } catch (InvalidKeyException e) {
+            deviceKey = new ProvisioningPublicKey(publicKeyBytes);
+        } catch (Exception e) {
             throw new InvalidDeviceLinkException("Invalid device link", e);
         }
 

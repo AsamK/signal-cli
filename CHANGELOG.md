@@ -8,6 +8,24 @@
 - New `listNotificationProfiles` command to show notification profiles and the current manual override
 - New `setNotificationProfile` command to manually turn a notification profile on for any duration or until any point in time, or off
 
+## [0.14.11] - 2026-12-07
+
+### Added
+
+- Add `--quote-group-id` for private replies to messages in groups
+- Include `isUnidentifiedSender` in receive JSON
+
+### Improved
+
+- Accept account ACIs without dashes
+
+### Fixed
+
+- Fix missed SSE events received before the first client connects
+- Fix sending typing indicators when they are disabled
+- Fix updating the username of the self recipient
+- Fix SQLite storage transaction issues
+
 ## [0.14.10] - 2026-11-07
 
 ### Added

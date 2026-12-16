@@ -251,7 +251,8 @@ public record MessageEnvelope(
                 Optional<String> text,
                 List<Mention> mentions,
                 List<Attachment> attachments,
-                List<TextStyle> textStyles
+                List<TextStyle> textStyles,
+                Optional<GroupId> groupId
         ) {
 
             static Quote from(
@@ -279,7 +280,10 @@ public record MessageEnvelope(
                                         .stream()
                                         .filter(r -> r.style != null)
                                         .map(TextStyle::from)
-                                        .toList());
+                                        .toList(),
+                        quote.getGroupId() == null
+                                ? Optional.empty()
+                                : Optional.of(GroupId.unknownVersion(quote.getGroupId().toByteArray())));
             }
         }
 

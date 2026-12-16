@@ -4,8 +4,8 @@ signal-cli is a commandline interface for the [Signal messenger](https://signal.
 It supports registering, verifying, sending and receiving messages.
 signal-cli uses a [patched libsignal-service-java](https://github.com/Turasa/libsignal-service-java),
 extracted from the [Signal-Android source code](https://github.com/signalapp/Signal-Android/tree/main/lib/libsignal-service).
-For registering you need a phone number where you can receive SMS or incoming calls.
-Existing accounts without a phone number can be linked from a compatible Signal mobile app.
+For a numbered account, registering requires a phone number where you can receive SMS or incoming calls.
+Existing accounts without a phone number can be linked from a compatible Signal mobile app, or recovered as the primary device with the ACI and Recovery Key (see below).
 
 signal-cli is primarily intended to be used on servers to notify admins of important events.
 For this use-case, it has a daemon mode with JSON-RPC interface ([man page](https://github.com/AsamK/signal-cli/blob/master/man/signal-cli-jsonrpc.5.adoc))
@@ -13,8 +13,8 @@ and D-BUS interface ([man page](https://github.com/AsamK/signal-cli/blob/master/
 For the JSON-RPC interface there's also a simple [example client](https://github.com/AsamK/signal-cli/tree/master/client), written in Rust.
 
 signal-cli needs to be kept up-to-date to keep up with Signal-Server changes.
-The official Signal clients expire after three months and then the Signal-Server can make incompatible changes.
-So signal-cli releases older than three months may not work correctly.
+The official Signal clients expire after two months and then the Signal-Server can make incompatible changes.
+So signal-cli releases older than two months may not work correctly.
 
 ## Installation
 
@@ -64,7 +64,7 @@ the [wiki](https://github.com/AsamK/signal-cli/wiki).
 For a numbered account, ACCOUNT is your phone number in international format and must include the country calling code. Hence it
 should start with a "+" sign. (See [Wikipedia](https://en.wikipedia.org/wiki/List_of_country_calling_codes) for a list
 of all country codes.)
-For a linked account without a phone number, use its ACI (Account ID) instead.
+For an account without a phone number (linked or recovered as primary), use its ACI (Account ID) instead.
 See the [wiki](https://github.com/AsamK/signal-cli/wiki) for further documentation.
 
 * Link to an existing account
@@ -73,6 +73,19 @@ See the [wiki](https://github.com/AsamK/signal-cli/wiki) for further documentati
   you can link signal-cli to it with:
 
       signal-cli link
+
+* Recover a numberless account as primary
+
+  If you have a Signal Login account without a phone number and can
+  unregister the Signal Android app, recover it as the primary device:
+
+      signal-cli -a ACI register --recovery-key RECOVERY_KEY
+
+  `ACI` is the account's ACI (Account ID), and `RECOVERY_KEY` is the
+  64-character Recovery Key shown during Signal Login setup. The command
+  unregisters the phone app. To keep the phone as the primary device, link
+  signal-cli as a secondary device with `signal-cli link` instead. If the
+  account has TOTP enabled, pass `--totp CODE` as well.
 
 * Register a number (with SMS verification)
 

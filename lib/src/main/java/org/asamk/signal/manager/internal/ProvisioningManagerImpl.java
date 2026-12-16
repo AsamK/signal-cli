@@ -99,11 +99,9 @@ public class ProvisioningManagerImpl implements ProvisioningManager, Closeable {
         this.newManagerListener = newManagerListener;
         this.accountsStore = accountsStore;
 
-        final IdentityKeyPair tempIdentityKey = KeyUtils.generateIdentityKeyPair();
         password = KeyUtils.createPassword();
 
         socketHandle = ProvisioningSocket.Companion.start(new ProvisioningSocket.Mode.Link(false),
-                tempIdentityKey,
                 serviceEnvironmentConfig.signalServiceConfiguration(),
                 (id, t) -> {
                     urlFuture.completeExceptionally(t);

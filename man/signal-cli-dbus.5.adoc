@@ -685,6 +685,8 @@ MessageReceived(timestamp<x>, sender<s>, groupId<ay>, message<s>, attachments<as
 
 This signal is received whenever we get a private message or a message is posted in a group we are an active member
 
+Group updates, e.g. when a member joins or leaves the group, are received with an empty message text.
+
 == Examples
 
 Send a text message (without attachment) to a contact::

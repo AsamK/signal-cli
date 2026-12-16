@@ -30,7 +30,8 @@ public record Message(
             String message,
             List<Mention> mentions,
             List<TextStyle> textStyles,
-            List<Attachment> attachments
+            List<Attachment> attachments,
+            Optional<GroupId> groupId
     ) {
 
         public record Attachment(String contentType, String filename, String preview) {}

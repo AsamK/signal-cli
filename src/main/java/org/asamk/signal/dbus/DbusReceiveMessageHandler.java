@@ -56,10 +56,7 @@ public class DbusReceiveMessageHandler implements Manager.ReceiveMessageHandler 
                     .map(MessageEnvelope.Data.GroupContext::groupId)
                     .map(GroupId::serialize)
                     .orElseGet(() -> new byte[0]);
-            var isGroupUpdate = message.groupContext()
-                    .map(MessageEnvelope.Data.GroupContext::isGroupUpdate)
-                    .orElse(false);
-            if (!message.isEndSession() && !isGroupUpdate) {
+            if (!message.isEndSession()) {
                 conn.sendMessage(new Signal.MessageReceived(objectPath,
                         message.timestamp(),
                         senderString,
@@ -179,12 +176,13 @@ public class DbusReceiveMessageHandler implements Manager.ReceiveMessageHandler 
     }
 
     private Map<String, Variant<?>> getQuoteMap(final MessageEnvelope.Data.Quote quote) {
-        return Map.of("id",
-                new Variant<>(quote.id()),
-                "author",
-                new Variant<>(quote.author().getLegacyIdentifier()),
-                "text",
-                new Variant<>(quote.text().orElse("")));
+        final var quoteMap = new HashMap<String, Variant<?>>();
+        quoteMap.put("id", new Variant<>(quote.id()));
+        quoteMap.put("author", new Variant<>(quote.author().getLegacyIdentifier()));
+        quoteMap.put("text", new Variant<>(quote.text().orElse("")));
+        quote.groupId().ifPresent(groupId -> quoteMap.put("groupId",
+                new Variant<>(groupId.serialize())));
+        return quoteMap;
     }
 
     private Map<String, Variant<? extends Serializable>> getStickerMap(final MessageEnvelope.Data.Sticker sticker) {

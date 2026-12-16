@@ -28,6 +28,7 @@ import org.signal.libsignal.protocol.state.SignedPreKeyRecord;
 import org.signal.libsignal.protocol.util.KeyHelper;
 import org.signal.libsignal.usernames.BaseUsernameException;
 import org.signal.libsignal.usernames.Username;
+import org.signal.libsignal.usernames.UsernameHash;
 import org.signal.network.api.AccountApiV2.SetAccountAttributesError;
 import org.signal.network.exceptions.NonSuccessfulResponseCodeException;
 import org.slf4j.Logger;
@@ -52,7 +53,6 @@ import org.whispersystems.signalservice.internal.push.exceptions.MismatchedDevic
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Objects;
@@ -403,14 +403,14 @@ public class AccountHelper {
     }
 
     private void reserveUsername(final List<Username> candidates) throws IOException {
-        final var candidateHashes = new ArrayList<byte[]>();
+        final var candidateHashes = new ArrayList<UsernameHash>(candidates.size());
         for (final var candidate : candidates) {
             candidateHashes.add(candidate.getHash());
         }
 
         final var usernameHash = handleResponseException(dependencies.getAccountApi().reserveUsername(candidateHashes));
         final var hashIndex = candidateHashes.stream()
-                .filter(candidateHash -> Arrays.equals(candidateHash, usernameHash))
+                .filter(candidateHash -> Objects.equals(candidateHash, usernameHash))
                 .findFirst()
                 .map(candidateHashes::indexOf)
                 .orElse(-1);
@@ -474,7 +474,7 @@ public class AccountHelper {
         final var serverUsernameHash = whoAmIResponse.getUsernameHash();
         final var hasServerUsername = !isEmpty(serverUsernameHash);
         final var username = new Username(localUsername);
-        final var localUsernameHash = Base64.encodeUrlSafeWithoutPadding(username.getHash());
+        final var localUsernameHash = Base64.encodeUrlSafeWithoutPadding(username.getHash().serialize());
 
         if (!hasServerUsername) {
             logger.debug("No remote username is set.");
@@ -592,21 +592,25 @@ public class AccountHelper {
             throw new org.asamk.signal.manager.api.DeviceLimitExceededException("Too many linked devices", e);
         }
 
-        handleResponseException(dependencies.getLinkDeviceApi()
-                .linkDevice(account.getNumber(),
-                        account.getAci(),
-                        account.getPni(),
-                        deviceLinkInfo.deviceIdentifier(),
-                        deviceLinkInfo.deviceKey(),
-                        account.getAciIdentityKeyPair(),
-                        account.getPniIdentityKeyPair(),
-                        account.getProfileKey(),
-                        account.getOrCreateAccountEntropyPool(),
-                        account.getOrCreatePinMasterKey(),
-                        account.getOrCreateMediaRootBackupKey(),
-                        verificationCode.getVerificationCode(),
-                        null,
-                        account.getAuthCredentialSalt()));
+        try {
+            handleResponseException(dependencies.getLinkDeviceApi()
+                    .linkDevice(account.getNumber(),
+                            account.getAci(),
+                            account.getPni(),
+                            deviceLinkInfo.deviceIdentifier(),
+                            deviceLinkInfo.deviceKey(),
+                            account.getAciIdentityKeyPair(),
+                            account.getPniIdentityKeyPair(),
+                            account.getProfileKey(),
+                            account.getOrCreateAccountEntropyPool(),
+                            account.getOrCreatePinMasterKey(),
+                            account.getOrCreateMediaRootBackupKey(),
+                            verificationCode.getVerificationCode(),
+                            null,
+                            account.getAuthCredentialSalt()));
+        } catch (InvalidKeyException e) {
+            throw new IOException(e);
+        }
         account.setMultiDevice(true);
         context.getJobExecutor().enqueueJob(new SyncStorageJob());
     }

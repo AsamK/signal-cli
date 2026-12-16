@@ -450,6 +450,9 @@ public class ReceiveMessageHandler implements Manager.ReceiveMessageHandler {
     private void printQuote(final PlainTextWriter writer, final MessageEnvelope.Data.Quote quote) {
         writer.println("Id: {}", quote.id());
         writer.println("Author: {}", formatContact(quote.author()));
+        if (quote.groupId().isPresent()) {
+            writer.println("Group Id: {}", quote.groupId().get().toBase64());
+        }
         if (quote.text().isPresent()) {
             writer.println("Text: {}", quote.text().get());
         }

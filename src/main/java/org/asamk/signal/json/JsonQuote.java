@@ -18,7 +18,8 @@ public record JsonQuote(
         String text,
         @JsonInclude(JsonInclude.Include.NON_NULL) List<JsonMention> mentions,
         List<JsonQuotedAttachment> attachments,
-        @JsonInclude(JsonInclude.Include.NON_NULL) List<JsonTextStyle> textStyles
+        @JsonInclude(JsonInclude.Include.NON_NULL) List<JsonTextStyle> textStyles,
+        @JsonInclude(JsonInclude.Include.NON_NULL) String groupId
 ) {
 
     static JsonQuote from(MessageEnvelope.Data.Quote quote) {
@@ -43,6 +44,8 @@ public record JsonQuote(
                 .map(JsonTextStyle::from)
                 .toList() : null;
 
-        return new JsonQuote(id, author, authorNumber, authorUuid, text, mentions, attachments, textStyles);
+        final var groupId = quote.groupId().map(groupIdValue -> groupIdValue.toBase64()).orElse(null);
+
+        return new JsonQuote(id, author, authorNumber, authorUuid, text, mentions, attachments, textStyles, groupId);
     }
 }

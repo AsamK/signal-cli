@@ -16,6 +16,7 @@ import org.signal.network.api.CdsApi;
 import org.signal.network.api.CertificateApi;
 import org.signal.network.api.KeysApiV2;
 import org.signal.network.api.LinkDeviceApi;
+import org.signal.network.api.ProfileApi;
 import org.signal.network.api.RateLimitChallengeApi;
 import org.signal.network.api.UsernameApi;
 import org.signal.network.rest.SignalRestClient;
@@ -36,7 +37,6 @@ import org.whispersystems.signalservice.api.groupsv2.GroupsV2Operations;
 import org.whispersystems.signalservice.api.keys.KeysApi;
 import org.whispersystems.signalservice.api.keys.PreKeyRepository;
 import org.whispersystems.signalservice.api.message.MessageApi;
-import org.whispersystems.signalservice.api.profiles.ProfileApi;
 import org.whispersystems.signalservice.api.push.ServiceIdType;
 import org.whispersystems.signalservice.api.push.SignalServiceAddress;
 import org.whispersystems.signalservice.api.registration.RegistrationApi;
@@ -217,6 +217,7 @@ public class SignalDependencies {
                 () -> accountManager = new SignalServiceAccountManager(getAuthenticatedSignalWebSocket(),
                         getAccountApi(),
                         getPushServiceSocket(),
+                        getCdnService(),
                         getGroupsV2Operations()));
     }
 
@@ -412,7 +413,7 @@ public class SignalDependencies {
         return getOrCreate(() -> profileApi,
                 () -> profileApi = new ProfileApi(getAuthenticatedSignalWebSocket(),
                         getUnauthenticatedSignalWebSocket(),
-                        getPushServiceSocket(),
+                        getCdnApi(),
                         getClientZkProfileOperations()));
     }
 

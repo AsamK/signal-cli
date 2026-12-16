@@ -546,10 +546,11 @@ class GroupV2Helper {
     }
 
     Pair<DecryptedGroup, GroupChangeResponse> terminateGroup(
-            GroupInfoV2 groupInfoV2
+            GroupInfoV2 groupInfoV2,
+            boolean clearMembership
     ) throws IOException {
         final GroupsV2Operations.GroupOperations groupOperations = getGroupOperations(groupInfoV2);
-        final var change = groupOperations.createTerminateGroup();
+        final var change = groupOperations.createTerminateGroup(clearMembership);
         return commitChange(groupInfoV2, change);
     }
 
