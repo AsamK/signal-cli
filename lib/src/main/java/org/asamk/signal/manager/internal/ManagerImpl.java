@@ -2087,9 +2087,7 @@ public class ManagerImpl implements Manager {
         context.close();
         executor.close();
 
-        dependencies.getAuthenticatedSignalWebSocket().disconnect();
-        dependencies.getUnauthenticatedSignalWebSocket().disconnect();
-        dependencies.getPushServiceSocket().close();
+        dependencies.close();
         disposable.dispose();
 
         if (account != null) {

@@ -11,7 +11,6 @@ import org.asamk.signal.manager.helper.SendHelper;
 import org.asamk.signal.manager.storage.SignalAccount;
 import org.asamk.signal.manager.storage.recipients.RecipientId;
 import org.asamk.signal.manager.util.KeyUtils;
-import org.bouncycastle.jce.provider.BouncyCastleProvider;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -23,7 +22,6 @@ import org.whispersystems.signalservice.api.push.ServiceIdType;
 import org.whispersystems.signalservice.api.push.SignalServiceAddress;
 
 import java.nio.file.Path;
-import java.security.Security;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -48,11 +46,6 @@ class TypingIndicatorsSettingTest {
 
     @BeforeEach
     void setUp() throws Exception {
-        // ManagerImpl.close() creates the push service socket, whose trust store needs BouncyCastle
-        if (Security.getProvider(BouncyCastleProvider.PROVIDER_NAME) == null) {
-            Security.addProvider(new BouncyCastleProvider());
-        }
-
         account = SignalAccount.createLinkedAccount(directory.toFile(),
                 "account",
                 ServiceEnvironment.STAGING,
