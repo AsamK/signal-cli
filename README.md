@@ -97,7 +97,7 @@ See the [wiki](https://github.com/AsamK/signal-cli/wiki) for further documentati
       signal-cli -a ACCOUNT register
 
   You can register Signal using a landline number. In this case, you need to follow the procedure below:
-   * Attempt a SMS verification process first (`signal-cli -a ACCOUNT register`)
+   * Attempt an SMS verification process first (`signal-cli -a ACCOUNT register`)
      * You will get an error `400 (InvalidTransportModeException)`, this is normal
    * Wait 60 seconds
    * Attempt a voice call verification by adding the `--voice` switch and wait for the call:
@@ -140,14 +140,14 @@ and other features.
 
 ## Storage
 
-The password and cryptographic keys are created when registering and stored in the current users home directory:
+The password and cryptographic keys are created when registering and stored in the current user's home directory:
 
     $XDG_DATA_HOME/signal-cli/data/
     $HOME/.local/share/signal-cli/data/
 
 ## Building
 
-This project uses [Gradle](http://gradle.org) for building and maintaining dependencies. If you have a recent gradle
+This project uses [Gradle](https://gradle.org) for building and maintaining dependencies. If you have a recent Gradle
 version installed, you can replace `./gradlew` with `gradle` in the following steps.
 
 1. Checkout the source somewhere on your filesystem with
@@ -208,4 +208,4 @@ This project uses libsignal-service-java from Open Whisper Systems:
 
 https://github.com/WhisperSystems/libsignal-service-java
 
-Licensed under the GPLv3: http://www.gnu.org/licenses/gpl-3.0.html
+Licensed under the GPLv3: https://www.gnu.org/licenses/gpl-3.0.html
