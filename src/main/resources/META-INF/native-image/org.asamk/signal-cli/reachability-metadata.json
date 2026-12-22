@@ -2904,6 +2904,10 @@
         {
           "name": "targetSentTimestamp",
           "parameterTypes": []
+        },
+        {
+          "name": "targetTimestamp",
+          "parameterTypes": []
         }
       ]
     },
