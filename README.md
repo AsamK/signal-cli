@@ -87,6 +87,24 @@ See the [wiki](https://github.com/AsamK/signal-cli/wiki) for further documentati
   signal-cli as a secondary device with `signal-cli link` instead. If the
   account has TOTP enabled, pass `--totp CODE` as well.
 
+* Rotate a numberless account's Recovery Key
+
+    `rotateRecoveryKey` is a local, primary-device-only operation. Stop the
+    receiving daemon first and keep a private backup of the account directory.
+    The first version does not support a PIN, MFA keys, linked devices or Signal
+    Secure Backups. The backup acknowledgement is an operator assertion, not an
+    automatic server-side backup check.
+
+    ```sh
+    signal-cli --output=json -a ACI rotateRecoveryKey \
+      --operation-id YOUR-UNIQUE-UUID --confirm-no-backups
+    ```
+
+    The output contains the new secret. Store it privately. If the operation is
+    interrupted, reuse the **same operation UUID** to resume it; do not generate
+    a new UUID or roll back the account directory. See the man page for failure
+    handling and the distinction between account recovery and backup encryption.
+
 * Register a number (with SMS verification)
 
   Alternatively, if you don't have an existing Signal
