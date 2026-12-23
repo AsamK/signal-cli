@@ -10,14 +10,13 @@ import org.whispersystems.signalservice.api.websocket.SignalWebSocket;
 import org.whispersystems.signalservice.api.websocket.WebSocketConnectionState;
 
 import java.time.Duration;
-import java.util.concurrent.Executor;
-import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 
-import io.reactivex.rxjava3.schedulers.Schedulers;
+import io.reactivex.rxjava3.disposables.Disposable;
 import kotlin.Unit;
+import kotlin.jvm.functions.Function0;
 
-final class SignalWebSocketHealthMonitor implements HealthMonitor {
+final class SignalWebSocketHealthMonitor implements HealthMonitor, AutoCloseable {
 
     private static final Logger logger = LoggerFactory.getLogger(SignalWebSocketHealthMonitor.class);
 
@@ -32,68 +31,71 @@ final class SignalWebSocketHealthMonitor implements HealthMonitor {
      */
     private static final long KEEP_ALIVE_TIMEOUT = TimeUnit.SECONDS.toMillis(20);
 
-    private final Executor executor = Executors.newSingleThreadExecutor();
     private final SleepTimer sleepTimer;
-    private SignalWebSocket webSocket = null;
-    private volatile KeepAliveSender keepAliveSender = null;
-    private boolean needsKeepAlive = false;
-    private long lastKeepAliveReceived = 0;
+    private final Function0<Unit> keepAliveChangeListener = () -> {
+        updateKeepAliveSenderStatus();
+        return Unit.INSTANCE;
+    };
+    private SignalWebSocket webSocket;
+    private Disposable stateSubscription;
+    private KeepAliveSender keepAliveSender;
+    private boolean closed;
+    private volatile long lastKeepAliveReceived;
 
     public SignalWebSocketHealthMonitor(SleepTimer sleepTimer) {
         this.sleepTimer = sleepTimer;
     }
 
-    void monitor(SignalWebSocket webSocket) {
+    synchronized void monitor(SignalWebSocket webSocket) {
         Preconditions.checkNotNull(webSocket);
-        Preconditions.checkArgument(this.webSocket == null, "monitor can only be called once");
+        Preconditions.checkArgument(this.webSocket == null && !closed, "monitor can only be called once");
 
-        executor.execute(() -> {
-
-            this.webSocket = webSocket;
-
-            webSocket.getState()
-                    .subscribeOn(Schedulers.computation())
-                    .observeOn(Schedulers.computation())
-                    .distinctUntilChanged()
-                    .subscribe(this::onStateChanged);
-
-            webSocket.addKeepAliveChangeListener(() -> {
-                executor.execute(this::updateKeepAliveSenderStatus);
-                return Unit.INSTANCE;
-            });
-        });
+        this.webSocket = webSocket;
+        webSocket.addKeepAliveChangeListener(keepAliveChangeListener);
+        stateSubscription = webSocket.getState()
+                .distinctUntilChanged()
+                .subscribe(state -> updateKeepAliveSenderStatus());
     }
 
-    private void onStateChanged(WebSocketConnectionState connectionState) {
-        executor.execute(() -> {
-            needsKeepAlive = connectionState == WebSocketConnectionState.CONNECTED;
-
+    @Override
+    public void close() {
+        synchronized (this) {
+            if (closed) {
+                return;
+            }
+            closed = true;
             updateKeepAliveSenderStatus();
-        });
+        }
+        if (stateSubscription != null) {
+            stateSubscription.dispose();
+            webSocket.removeKeepAliveChangeListener(keepAliveChangeListener);
+        }
     }
 
     @Override
     public void onKeepAliveResponse(long sentTimestamp, boolean isIdentifiedWebSocket) {
-        final var keepAliveTime = System.currentTimeMillis();
-        executor.execute(() -> lastKeepAliveReceived = keepAliveTime);
+        lastKeepAliveReceived = System.currentTimeMillis();
     }
 
     @Override
     public void onMessageError(int status, boolean isIdentifiedWebSocket) {
     }
 
-    private void updateKeepAliveSenderStatus() {
-        if (keepAliveSender == null && sendKeepAlives()) {
+    private synchronized void updateKeepAliveSenderStatus() {
+        // Token and state notifications can race. Always use the current socket state.
+        final var shouldSend = !closed && sendKeepAlives();
+        if (keepAliveSender == null && shouldSend) {
+            lastKeepAliveReceived = System.currentTimeMillis();
             keepAliveSender = new KeepAliveSender();
             keepAliveSender.start();
-        } else if (keepAliveSender != null && !sendKeepAlives()) {
+        } else if (keepAliveSender != null && !shouldSend) {
             keepAliveSender.shutdown();
             keepAliveSender = null;
         }
     }
 
     private boolean sendKeepAlives() {
-        return needsKeepAlive && webSocket != null && webSocket.hasKeepAliveTokens();
+        return webSocket.getStateSnapshot() == WebSocketConnectionState.CONNECTED && webSocket.hasKeepAliveTokens();
     }
 
     @Override
@@ -127,10 +129,9 @@ final class SignalWebSocketHealthMonitor implements HealthMonitor {
         @Override
         public void run() {
             logger.debug("[KeepAliveSender({})] started", this.threadId());
-            lastKeepAliveReceived = System.currentTimeMillis();
-
             var keepAliveSendTime = System.currentTimeMillis();
-            while (shouldKeepRunning && sendKeepAlives()) {
+            // Only the monitor retires a sender. A token can be re-added before its removal callback runs.
+            while (shouldKeepRunning) {
                 try {
                     final var nextKeepAliveSendTime = keepAliveSendTime + KEEP_ALIVE_SEND_CADENCE;
                     sleepUntil(nextKeepAliveSendTime);
@@ -159,13 +160,15 @@ final class SignalWebSocketHealthMonitor implements HealthMonitor {
         }
 
         void sleepUntil(long timeMillis) {
-            while (System.currentTimeMillis() < timeMillis) {
+            while (shouldKeepRunning && System.currentTimeMillis() < timeMillis) {
                 final var waitTime = timeMillis - System.currentTimeMillis();
                 if (waitTime > 0) {
                     try {
                         sleepTimer.sleep(waitTime);
                     } catch (InterruptedException e) {
-                        logger.warn("WebSocket health monitor interrupted", e);
+                        if (shouldKeepRunning) {
+                            logger.warn("WebSocket health monitor interrupted", e);
+                        }
                     }
                 }
             }
@@ -173,6 +176,7 @@ final class SignalWebSocketHealthMonitor implements HealthMonitor {
 
         void shutdown() {
             shouldKeepRunning = false;
+            interrupt();
         }
     }
 }

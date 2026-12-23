@@ -10,7 +10,6 @@ import org.asamk.signal.manager.helper.Context;
 import org.asamk.signal.manager.helper.ReceiveHelper;
 import org.asamk.signal.manager.storage.SignalAccount;
 import org.asamk.signal.manager.util.KeyUtils;
-import org.bouncycastle.jce.provider.BouncyCastleProvider;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -20,13 +19,17 @@ import org.signal.core.models.ServiceId.ACI;
 import org.whispersystems.signalservice.api.push.ServiceIdType;
 
 import java.nio.file.Path;
-import java.security.Security;
 import java.time.Duration;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.BooleanSupplier;
 
+import io.reactivex.rxjava3.subjects.Subject;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @Timeout(60)
@@ -38,15 +41,11 @@ class ReceiveThreadTest {
     Path directory;
 
     private ManagerImpl manager;
+    private SignalDependencies dependencies;
     private FakeReceiveHelper receiveHelper;
 
     @BeforeEach
     void setUp() throws Exception {
-        // ManagerImpl.close() creates the push service socket, whose trust store needs BouncyCastle
-        if (Security.getProvider(BouncyCastleProvider.PROVIDER_NAME) == null) {
-            Security.addProvider(new BouncyCastleProvider());
-        }
-
         final var account = SignalAccount.createLinkedAccount(directory.toFile(),
                 "account",
                 ServiceEnvironment.STAGING,
@@ -81,6 +80,7 @@ class ReceiveThreadTest {
         final var contextField = ManagerImpl.class.getDeclaredField("context");
         contextField.setAccessible(true);
         final var context = (Context) contextField.get(manager);
+        dependencies = context.getDependencies();
         receiveHelper = new FakeReceiveHelper(context);
         final var receiveHelperField = Context.class.getDeclaredField("receiveHelper");
         receiveHelperField.setAccessible(true);
@@ -90,7 +90,40 @@ class ReceiveThreadTest {
     @AfterEach
     void tearDown() {
         receiveHelper.setHoldStoppingLoops(false);
+        if (manager != null) {
+            manager.close();
+        }
+    }
+
+    @Test
+    void closingManagerReleasesBothWebSocketSubscriptions() throws Exception {
+        final var authenticated = (Subject<?>) dependencies.getAuthenticatedSignalWebSocket().getState();
+        final var unauthenticated = (Subject<?>) dependencies.getUnauthenticatedSignalWebSocket().getState();
+        final var deadline = System.nanoTime() + TIMEOUT.toNanos();
+        while ((!authenticated.hasObservers() || !unauthenticated.hasObservers()) && System.nanoTime() < deadline) {
+            Thread.sleep(10);
+        }
+        assertTrue(authenticated.hasObservers());
+        assertTrue(unauthenticated.hasObservers());
+
         manager.close();
+        manager = null;
+        assertFalse(authenticated.hasObservers());
+        assertFalse(unauthenticated.hasObservers());
+    }
+
+    @Test
+    void closingUnusedManagerDoesNotCreateNetworkResources() throws Exception {
+        manager.close();
+        manager = null;
+
+        for (final var name : new String[]{"authenticatedSignalWebSocket", "unauthenticatedSignalWebSocket",
+                "pushServiceSocket", "libSignalNetwork"}) {
+            final var field = SignalDependencies.class.getDeclaredField(name);
+            field.setAccessible(true);
+            assertNull(field.get(dependencies), name);
+        }
+        assertThrows(IllegalStateException.class, dependencies::getAuthenticatedSignalWebSocket);
     }
 
     @Test

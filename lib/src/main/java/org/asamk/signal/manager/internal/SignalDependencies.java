@@ -51,6 +51,7 @@ import org.whispersystems.signalservice.internal.websocket.LibSignalChatConnecti
 import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.net.Proxy;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -58,11 +59,12 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Supplier;
 
-public class SignalDependencies {
+public class SignalDependencies implements AutoCloseable {
 
     private static final Logger logger = LoggerFactory.getLogger(SignalDependencies.class);
 
     private final Object LOCK = new Object();
+    private volatile boolean closed;
 
     private final ServiceEnvironmentConfig serviceEnvironmentConfig;
     private final String userAgent;
@@ -101,6 +103,7 @@ public class SignalDependencies {
 
     private PushServiceSocket pushServiceSocket;
     private Network libSignalNetwork;
+    private final List<SignalWebSocketHealthMonitor> healthMonitors = new ArrayList<>();
     private SignalWebSocket.AuthenticatedWebSocket authenticatedSignalWebSocket;
     private SignalWebSocket.UnauthenticatedWebSocket unauthenticatedSignalWebSocket;
     private SignalServiceMessageReceiver messageReceiver;
@@ -127,22 +130,39 @@ public class SignalDependencies {
     }
 
     public void resetAfterAddressChange() {
-        if (this.pushServiceSocket != null) {
-            this.pushServiceSocket.close();
-            this.pushServiceSocket = null;
-            this.accountManager = null;
-            this.messageReceiver = null;
-            this.messageSender = null;
-            this.profileService = null;
-            this.groupsV2Api = null;
-            this.registrationApi = null;
-            this.secureValueRecovery = null;
+        final PushServiceSocket push;
+        final SignalWebSocket authenticated;
+        final SignalWebSocket unauthenticated;
+        synchronized (LOCK) {
+            if (closed) {
+                return;
+            }
+            push = pushServiceSocket;
+            if (push != null) {
+                pushServiceSocket = null;
+                accountManager = null;
+                messageReceiver = null;
+                messageSender = null;
+                profileService = null;
+                groupsV2Api = null;
+                registrationApi = null;
+                secureValueRecovery = null;
+                storageServiceApi = null;
+                callingApi = null;
+            }
+            authenticated = authenticatedSignalWebSocket;
+            unauthenticated = unauthenticatedSignalWebSocket;
         }
-        if (this.authenticatedSignalWebSocket != null) {
-            this.authenticatedSignalWebSocket.forceNewWebSocket();
+
+        // A socket can call back into getLibSignalNetwork() while holding its own lock.
+        if (push != null) {
+            push.close();
         }
-        if (this.unauthenticatedSignalWebSocket != null) {
-            this.unauthenticatedSignalWebSocket.forceNewWebSocket();
+        if (authenticated != null) {
+            authenticated.forceNewWebSocket();
+        }
+        if (unauthenticated != null) {
+            unauthenticated.forceNewWebSocket();
         }
     }
 
@@ -337,8 +357,9 @@ public class SignalDependencies {
                     getLibSignalNetwork(),
                     credentialsProvider,
                     allowStories,
-                    healthMonitor), () -> true, timer, TimeUnit.SECONDS.toMillis(30));
+                    healthMonitor), () -> !closed, timer, TimeUnit.SECONDS.toMillis(30));
             healthMonitor.monitor(authenticatedSignalWebSocket);
+            healthMonitors.add(healthMonitor);
         });
     }
 
@@ -352,8 +373,9 @@ public class SignalDependencies {
                     getLibSignalNetwork(),
                     null,
                     allowStories,
-                    healthMonitor), () -> true, timer, TimeUnit.SECONDS.toMillis(30));
+                    healthMonitor), () -> !closed, timer, TimeUnit.SECONDS.toMillis(30));
             healthMonitor.monitor(unauthenticatedSignalWebSocket);
+            healthMonitors.add(healthMonitor);
         });
     }
 
@@ -442,14 +464,37 @@ public class SignalDependencies {
                 certificateValidator);
     }
 
-    private <T> T getOrCreate(Supplier<T> supplier, Callable creator) {
-        var value = supplier.get();
-        if (value != null) {
-            return value;
+    @Override
+    public void close() {
+        final PushServiceSocket push;
+        synchronized (LOCK) {
+            if (closed) {
+                return;
+            }
+            closed = true;
+            push = pushServiceSocket;
+            pushServiceSocket = null;
         }
 
+        // Once closed, no getter or address reset can change the initialized sockets.
+        healthMonitors.forEach(SignalWebSocketHealthMonitor::close);
+        if (authenticatedSignalWebSocket != null) {
+            authenticatedSignalWebSocket.disconnect();
+        }
+        if (unauthenticatedSignalWebSocket != null) {
+            unauthenticatedSignalWebSocket.disconnect();
+        }
+        if (push != null) {
+            push.close();
+        }
+    }
+
+    private <T> T getOrCreate(Supplier<T> supplier, Callable creator) {
         synchronized (LOCK) {
-            value = supplier.get();
+            if (closed) {
+                throw new IllegalStateException("Signal dependencies are closed");
+            }
+            final var value = supplier.get();
             if (value != null) {
                 return value;
             }

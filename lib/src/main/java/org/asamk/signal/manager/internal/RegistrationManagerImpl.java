@@ -352,14 +352,13 @@ public class RegistrationManagerImpl implements RegistrationManager {
     }
 
     private boolean attemptReactivateAccount() {
-        try {
-            final var dependencies = new SignalDependencies(serviceEnvironmentConfig,
-                    userAgent,
-                    account.getCredentialsProvider(),
-                    account.getSignalServiceDataStore(),
-                    0,
-                    null,
-                    new ReentrantSignalSessionLock());
+        try (final var dependencies = new SignalDependencies(serviceEnvironmentConfig,
+                userAgent,
+                account.getCredentialsProvider(),
+                account.getSignalServiceDataStore(),
+                0,
+                null,
+                new ReentrantSignalSessionLock())) {
             handleResponseException(dependencies.getAccountApi()
                     .setAccountAttributes(account.getAccountAttributes(null)));
             account.setRegistered(true);
