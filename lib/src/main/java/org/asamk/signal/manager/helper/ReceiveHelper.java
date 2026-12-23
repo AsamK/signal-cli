@@ -10,6 +10,7 @@ import org.asamk.signal.manager.storage.SignalAccount;
 import org.asamk.signal.manager.storage.messageCache.CachedMessage;
 import org.asamk.signal.manager.storage.recipients.RecipientAddress;
 import org.signal.core.models.ServiceId.ACI;
+import org.signal.network.exceptions.NonSuccessfulResponseCodeException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.whispersystems.signalservice.api.messages.EnvelopeResponse;
@@ -35,6 +36,7 @@ public class ReceiveHelper {
 
     private static final Logger logger = LoggerFactory.getLogger(ReceiveHelper.class);
     private static final int MAX_BACKOFF_COUNTER = 9;
+    private static final int CONNECTED_ELSEWHERE_CODE = 4409;
 
     private final SignalAccount account;
     private final SignalDependencies dependencies;
@@ -109,7 +111,8 @@ public class ReceiveHelper {
                 .distinctUntilChanged()
                 .subscribe(this::onWebSocketStateChange);
         signalWebSocket.connect();
-        signalWebSocket.registerKeepAliveToken("receive");
+        // Already connected above, a second connect in the background could reopen the socket after the disconnect below
+        signalWebSocket.registerKeepAliveToken("receive", false);
 
         try {
             receiveMessagesInternal(signalWebSocket, timeout, maxMessages, handler, queuedActions);
@@ -208,7 +211,7 @@ public class ReceiveHelper {
                 }
             } catch (IOException e) {
                 logger.debug("Pipe unexpectedly unavailable: {}", e.getMessage());
-                if (e instanceof WebSocketUnavailableException || "Connection closed!".equals(e.getMessage())) {
+                if (isConnectionClosed(e)) {
                     final var sleepMilliseconds = 100 * (long) Math.pow(2, backOffCounter);
                     backOffCounter = Math.min(backOffCounter + 1, MAX_BACKOFF_COUNTER);
                     logger.warn("Connection closed unexpectedly, reconnecting in {} ms", sleepMilliseconds);
@@ -273,6 +276,18 @@ public class ReceiveHelper {
                 logger.error("Unknown error when handling messages", e);
             }
         }
+    }
+
+    /**
+     * Reading messages doesn't reconnect by itself, so these need an explicit reconnect:
+     * the socket was closed while or before reading, or another connection of this device has replaced it.
+     */
+    static boolean isConnectionClosed(final IOException e) {
+        return e instanceof WebSocketUnavailableException
+                || "Connection closed!".equals(e.getMessage())
+                || "No open connection".equals(e.getMessage())
+                || e instanceof NonSuccessfulResponseCodeException responseException
+                && responseException.code == CONNECTED_ELSEWHERE_CODE;
     }
 
     private void retryFailedReceivedMessages(Manager.ReceiveMessageHandler handler) {

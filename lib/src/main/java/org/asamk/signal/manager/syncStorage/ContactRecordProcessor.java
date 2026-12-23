@@ -115,6 +115,7 @@ public class ContactRecordProcessor extends DefaultStorageRecordProcessor<Signal
      * Error cases:
      * - You can't have a contact record without an ACI or PNI.
      * - You can't have a contact record for yourself. That should be an account record.
+     * - You can't have a contact record for the deleted contact placeholder. It's only used locally by other clients.
      */
     @Override
     protected boolean isInvalid(SignalContactRecord remoteRecord) {
@@ -132,6 +133,9 @@ public class ContactRecordProcessor extends DefaultStorageRecordProcessor<Signal
                 selfPni != null && selfPni.equals(pni)
         ) || (selfNumber != null && selfNumber.equals(e164))) {
             logger.debug("Found a ContactRecord for ourselves -- marking as invalid.");
+            return true;
+        } else if (ACI.DELETED_CONTACT.equals(aci)) {
+            logger.debug("Found a ContactRecord for the deleted contact placeholder -- marking as invalid.");
             return true;
         } else if (e164 != null && !isValidE164(e164)) {
             logger.debug("Found a record with an invalid E164 ({}). Marking as invalid.", e164);

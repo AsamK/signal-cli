@@ -1,6 +1,9 @@
 {
   "reflection": [
     {
+      "type": "android.os.Build"
+    },
+    {
       "type": "android.os.Build$VERSION"
     },
     {
@@ -10690,6 +10693,9 @@
     },
     {
       "glob": "META-INF/services/kotlin.reflect.jvm.internal.impl.util.ModuleVisibilityHelper"
+    },
+    {
+      "glob": "META-INF/services/kotlinx.coroutines.internal.MainDispatcherFactory"
     },
     {
       "glob": "META-INF/services/org.freedesktop.dbus.spi.message.ISocketProvider"

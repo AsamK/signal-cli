@@ -7,6 +7,7 @@ import org.whispersystems.signalservice.api.websocket.SignalWebSocket;
 import org.whispersystems.signalservice.api.websocket.WebSocketConnectionState;
 import org.whispersystems.signalservice.internal.websocket.WebSocketConnection;
 
+import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Proxy;
 import java.time.Duration;
 import java.util.concurrent.LinkedBlockingQueue;
@@ -38,7 +39,12 @@ class SignalWebSocketHealthMonitorTest {
                     case "connect" -> Observable.just(WebSocketConnectionState.CONNECTED);
                     case "isDead" -> false;
                     case "shutdown", "disconnect" -> null;
-                    default -> throw new AssertionError(method);
+                    default -> {
+                        if (method.isDefault()) {
+                            yield InvocationHandler.invokeDefault(proxy, method, args);
+                        }
+                        throw new AssertionError(method);
+                    }
                 });
     }
 

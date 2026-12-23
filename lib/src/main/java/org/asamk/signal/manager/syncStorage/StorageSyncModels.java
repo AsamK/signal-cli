@@ -9,6 +9,7 @@ import org.asamk.signal.manager.storage.groups.GroupInfoV2;
 import org.asamk.signal.manager.storage.identities.IdentityInfo;
 import org.asamk.signal.manager.storage.recipients.Recipient;
 import org.asamk.signal.manager.storage.stickers.StickerPack;
+import org.asamk.signal.manager.util.ProfileAvatarUrls;
 import org.signal.core.models.ServiceId.ACI;
 import org.signal.core.models.ServiceId.PNI;
 import org.signal.core.util.UuidUtil;
@@ -61,16 +62,19 @@ public final class StorageSyncModels {
             final Connection connection,
             ConfigurationStore configStore,
             Recipient self,
-            UsernameLinkComponents usernameLinkComponents
+            UsernameLinkComponents usernameLinkComponents,
+            ProfileAvatarUrls profileAvatarUrls
     ) throws SQLException {
         final var builder = SignalAccountRecord.Companion.newBuilder(self.getStorageRecord());
         if (self.getProfileKey() != null) {
             builder.profileKey(ByteString.of(self.getProfileKey().serialize()));
         }
         if (self.getProfile() != null) {
+            final var avatarUrl = profileAvatarUrls.toUrl(self.getProfile().getAvatarUrlPath());
             builder.givenName(emptyIfNull(self.getProfile().getGivenName()))
                     .familyName(emptyIfNull(self.getProfile().getFamilyName()))
-                    .avatarUrlPath(emptyIfNull(self.getProfile().getAvatarUrlPath()));
+                    .avatarUrl(avatarUrl)
+                    .avatarUrlPath(profileAvatarUrls.toLegacyPath(avatarUrl));
         }
         builder.typingIndicators(Optional.ofNullable(configStore.getTypingIndicators(connection)).orElse(true))
                 .readReceipts(Optional.ofNullable(configStore.getReadReceipts(connection)).orElse(true))

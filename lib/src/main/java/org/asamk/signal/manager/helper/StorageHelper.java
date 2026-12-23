@@ -19,6 +19,7 @@ import org.asamk.signal.manager.syncStorage.StorageSyncModels;
 import org.asamk.signal.manager.syncStorage.StorageSyncValidations;
 import org.asamk.signal.manager.syncStorage.WriteOperationResult;
 import org.asamk.signal.manager.util.KeyUtils;
+import org.asamk.signal.manager.util.ProfileAvatarUrls;
 import org.signal.core.models.storageservice.StorageKey;
 import org.signal.core.util.SetUtil;
 import org.signal.libsignal.protocol.InvalidKeyException;
@@ -64,12 +65,15 @@ public class StorageHelper {
     private final SignalDependencies dependencies;
     private final Context context;
     private final StorageSyncLoopDetector storageSyncLoopDetector;
+    private final ProfileAvatarUrls profileAvatarUrls;
 
     public StorageHelper(final Context context) {
         this.account = context.getAccount();
         this.dependencies = context.getDependencies();
         this.context = context;
         this.storageSyncLoopDetector = new StorageSyncLoopDetector(account::isMultiDevice);
+        this.profileAvatarUrls = ProfileAvatarUrls.from(dependencies.getServiceEnvironmentConfig()
+                .signalServiceConfiguration());
     }
 
     public void syncDataWithStorage() throws IOException {
@@ -449,7 +453,8 @@ public class StorageHelper {
                     final var accountRecord = StorageSyncModels.localToRemoteRecord(connection,
                             account.getConfigurationStore(),
                             recipient,
-                            account.getUsernameLink());
+                            account.getUsernameLink(),
+                            profileAvatarUrls);
                     newStorageRecords.add(new SignalStorageRecord(storageId,
                             new StorageRecord.Builder().account(accountRecord).build()));
                 } else {
@@ -671,7 +676,8 @@ public class StorageHelper {
                 final var record = StorageSyncModels.localToRemoteRecord(connection,
                         account.getConfigurationStore(),
                         selfRecipient,
-                        account.getUsernameLink());
+                        account.getUsernameLink(),
+                        profileAvatarUrls);
                 yield new SignalStorageRecord(storageId, new StorageRecord.Builder().account(record).build());
             }
             case ManifestRecord.Identifier.Type.STICKER_PACK -> {
@@ -745,7 +751,10 @@ public class StorageHelper {
         final var unknownRecords = new ArrayList<StorageId>();
         final var processedRecords = new ArrayList<StorageId>();
 
-        final var accountRecordProcessor = new AccountRecordProcessor(account, connection, context.getJobExecutor());
+        final var accountRecordProcessor = new AccountRecordProcessor(account,
+                connection,
+                context.getJobExecutor(),
+                profileAvatarUrls);
         final var groupV1RecordProcessor = new GroupV1RecordProcessor(account, connection);
         final var groupV2RecordProcessor = new GroupV2RecordProcessor(account, connection);
         final var contactRecordProcessor = new ContactRecordProcessor(account,
