@@ -665,9 +665,7 @@ public class CallManager implements AutoCloseable {
                             }
                             handleGroupStateChange(state, groupState);
                         }
-                        case "groupParticipants" -> logger.debug("Group participants update for call {}: {}",
-                                callIdUnsigned(state.callId),
-                                line);
+                        case "groupParticipants" -> handleGroupParticipantsUpdate(state, json, line);
                         case "groupRing" -> logger.debug("Group ring update for call {}: {}",
                                 callIdUnsigned(state.callId),
                                 line);
@@ -837,11 +835,17 @@ public class CallManager implements AutoCloseable {
         Thread.ofVirtual().name("group-req-" + what + "-" + callIdUnsigned(state.callId)).start(() -> {
             switch (what) {
                 case "membershipProof" -> {
+                    if (!state.membershipProofInFlight.compareAndSet(false, true)) {
+                        logger.debug("Skipping duplicate membershipProof request for call {}",
+                                callIdUnsigned(state.callId));
+                        return;
+                    }
                     try {
                         final var token = context.getGroupV2Helper()
                                 .getExternalGroupCredentialToken(state.groupMasterKey);
                         sendControlMessage(state, buildMembershipProofMessage(token));
                     } catch (Exception e) {
+                        state.membershipProofInFlight.set(false);
                         logger.error("Failed to fetch group membership proof for call {}",
                                 callIdUnsigned(state.callId),
                                 e);
@@ -866,6 +870,29 @@ public class CallManager implements AutoCloseable {
                 default -> logger.debug("Unknown group request '{}' for call {}", what, callIdUnsigned(state.callId));
             }
         });
+    }
+
+    private void handleGroupParticipantsUpdate(
+            final CallState state,
+            final com.fasterxml.jackson.databind.JsonNode json,
+            final String rawLine
+    ) {
+        logger.debug("Group participants update for call {}: {}", callIdUnsigned(state.callId), rawLine);
+        final var participants = new ArrayList<String>();
+        final var peopleNode = json.get("people");
+        if (peopleNode != null && peopleNode.isArray()) {
+            for (final var person : peopleNode) {
+                if (person != null && person.isTextual()) {
+                    participants.add(person.asText());
+                }
+            }
+        }
+        final var speaker = json.hasNonNull("speaker") ? json.get("speaker").asText(null) : null;
+        final var camera = json.hasNonNull("camera") ? json.get("camera").asText(null) : null;
+        state.groupParticipants = List.copyOf(participants);
+        state.groupSpeaker = speaker;
+        state.groupCamera = camera;
+        fireCallEvent(state, "group_participants");
     }
 
     private void handleGroupStateChange(final CallState state, final String groupState) {
@@ -1110,6 +1137,12 @@ public class CallManager implements AutoCloseable {
         volatile boolean acceptPending = false;
         // True once the tunnel has reported "Ringing" (ready to accept)
         volatile boolean tunnelRinging = false;
+        // Deduplicate concurrent membershipProof requests from RingRTC during join
+        final java.util.concurrent.atomic.AtomicBoolean membershipProofInFlight =
+                new java.util.concurrent.atomic.AtomicBoolean(false);
+        volatile List<String> groupParticipants;
+        volatile String groupSpeaker;
+        volatile String groupCamera;
 
         CallState(
                 long callId,
@@ -1143,7 +1176,16 @@ public class CallManager implements AutoCloseable {
             final var recipient = recipientId == null
                     ? null
                     : addressResolver.resolveRecipientAddress(recipientId).toApiRecipientAddress();
-            return new CallInfo(callId, state, recipient, inputDeviceName, outputDeviceName, isOutgoing, groupId);
+            return new CallInfo(callId,
+                    state,
+                    recipient,
+                    inputDeviceName,
+                    outputDeviceName,
+                    isOutgoing,
+                    groupId,
+                    groupParticipants,
+                    groupSpeaker,
+                    groupCamera);
         }
     }
 }

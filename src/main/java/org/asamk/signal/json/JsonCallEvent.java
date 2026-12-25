@@ -4,6 +4,8 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 
 import org.asamk.signal.manager.api.CallInfo;
 
+import java.util.List;
+
 import static com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL;
 
 public record JsonCallEvent(
@@ -15,7 +17,10 @@ public record JsonCallEvent(
         @JsonInclude(NON_NULL) String inputDeviceName,
         @JsonInclude(NON_NULL) String outputDeviceName,
         @JsonInclude(NON_NULL) String reason,
-        @JsonInclude(NON_NULL) String groupId
+        @JsonInclude(NON_NULL) String groupId,
+        @JsonInclude(NON_NULL) List<String> participants,
+        @JsonInclude(NON_NULL) String speaker,
+        @JsonInclude(NON_NULL) String camera
 ) {
 
     public static JsonCallEvent from(CallInfo callInfo, String reason) {
@@ -27,6 +32,9 @@ public record JsonCallEvent(
                 callInfo.inputDeviceName(),
                 callInfo.outputDeviceName(),
                 reason,
-                callInfo.groupId() == null ? null : callInfo.groupId().toBase64());
+                callInfo.groupId() == null ? null : callInfo.groupId().toBase64(),
+                callInfo.participants(),
+                callInfo.speaker(),
+                callInfo.camera());
     }
 }
