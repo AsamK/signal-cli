@@ -24,6 +24,7 @@ public class Commands {
         addCommand(new GetUserStatusCommand());
         addCommand(new AddStickerPackCommand());
         addCommand(new JoinGroupCommand());
+        addCommand(new LeaveGroupCallCommand());
         addCommand(new ListCallsCommand());
         addCommand(new JsonRpcDispatcherCommand());
         addCommand(new LinkCommand());
@@ -40,6 +41,7 @@ public class Commands {
         addCommand(new RemoveContactCommand());
         addCommand(new RemoveDeviceCommand());
         addCommand(new RemovePinCommand());
+        addCommand(new RingGroupCallCommand());
         addCommand(new RemoteDeleteCommand());
         addCommand(new SendAdminDeleteCommand());
         addCommand(new SendCommand());
@@ -58,6 +60,7 @@ public class Commands {
         addCommand(new SendUnpinMessageCommand());
         addCommand(new SetPinCommand());
         addCommand(new StartCallCommand());
+        addCommand(new StartGroupCallCommand());
         addCommand(new SubmitRateLimitChallengeCommand());
         addCommand(new StartChangeNumberCommand());
         addCommand(new StartLinkCommand());

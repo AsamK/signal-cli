@@ -37,7 +37,11 @@ public class ListCallsCommand implements JsonRpcLocalCommand {
                         writer.println("- Call {}:", call.callId());
                         writer.indent(w -> {
                             w.println("State: {}", call.state());
-                            w.println("Recipient: {}", call.recipient());
+                            if (call.groupId() != null) {
+                                w.println("Group ID: {}", call.groupId().toBase64());
+                            } else {
+                                w.println("Recipient: {}", call.recipient());
+                            }
                             w.println("Direction: {}", call.isOutgoing() ? "outgoing" : "incoming");
                             if (call.inputDeviceName() != null) {
                                 w.println("Input device: {}", call.inputDeviceName());
@@ -53,8 +57,9 @@ public class ListCallsCommand implements JsonRpcLocalCommand {
                 var jsonCalls = calls.stream()
                         .map(c -> new JsonCall(c.callId(),
                                 c.state().name(),
-                                c.recipient().number().orElse(null),
-                                c.recipient().uuid().map(java.util.UUID::toString).orElse(null),
+                                c.recipient() == null ? null : c.recipient().number().orElse(null),
+                                c.recipient() == null ? null : c.recipient().uuid().map(java.util.UUID::toString).orElse(null),
+                                c.groupId() == null ? null : c.groupId().toBase64(),
                                 c.isOutgoing(),
                                 c.inputDeviceName(),
                                 c.outputDeviceName()))
@@ -69,6 +74,7 @@ public class ListCallsCommand implements JsonRpcLocalCommand {
             String state,
             String number,
             String uuid,
+            String groupId,
             boolean isOutgoing,
             String inputDeviceName,
             String outputDeviceName

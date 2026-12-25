@@ -453,6 +453,18 @@ public interface Manager extends Closeable {
 
     CallInfo startCall(RecipientIdentifier.Single recipient) throws IOException, UnregisteredRecipientException;
 
+    CallInfo startGroupCall(
+            GroupId groupId,
+            boolean ring
+    ) throws IOException, GroupNotFoundException, NotAGroupMemberException;
+
+    void ringGroupCall(
+            long callId,
+            RecipientIdentifier.Single recipient
+    ) throws IOException, UnregisteredRecipientException;
+
+    void leaveGroupCall(long callId) throws IOException;
+
     CallInfo acceptCall(long callId) throws IOException;
 
     void hangupCall(long callId) throws IOException;

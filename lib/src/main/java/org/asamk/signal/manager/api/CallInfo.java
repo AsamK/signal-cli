@@ -6,8 +6,20 @@ public record CallInfo(
         RecipientAddress recipient,
         String inputDeviceName,
         String outputDeviceName,
-        boolean isOutgoing
+        boolean isOutgoing,
+        GroupId groupId
 ) {
+
+    public CallInfo(
+            long callId,
+            State state,
+            RecipientAddress recipient,
+            String inputDeviceName,
+            String outputDeviceName,
+            boolean isOutgoing
+    ) {
+        this(callId, state, recipient, inputDeviceName, outputDeviceName, isOutgoing, null);
+    }
 
     public enum State {
         IDLE,

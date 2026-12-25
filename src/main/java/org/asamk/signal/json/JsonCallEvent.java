@@ -14,17 +14,19 @@ public record JsonCallEvent(
         boolean isOutgoing,
         @JsonInclude(NON_NULL) String inputDeviceName,
         @JsonInclude(NON_NULL) String outputDeviceName,
-        @JsonInclude(NON_NULL) String reason
+        @JsonInclude(NON_NULL) String reason,
+        @JsonInclude(NON_NULL) String groupId
 ) {
 
     public static JsonCallEvent from(CallInfo callInfo, String reason) {
         return new JsonCallEvent(callInfo.callId(),
                 callInfo.state().name(),
-                callInfo.recipient().number().orElse(null),
-                callInfo.recipient().aci().orElse(null),
+                callInfo.recipient() == null ? null : callInfo.recipient().number().orElse(null),
+                callInfo.recipient() == null ? null : callInfo.recipient().aci().orElse(null),
                 callInfo.isOutgoing(),
                 callInfo.inputDeviceName(),
                 callInfo.outputDeviceName(),
-                reason);
+                reason,
+                callInfo.groupId() == null ? null : callInfo.groupId().toBase64());
     }
 }

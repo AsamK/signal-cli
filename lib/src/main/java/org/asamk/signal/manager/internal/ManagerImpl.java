@@ -1946,6 +1946,28 @@ public class ManagerImpl implements Manager {
     }
 
     @Override
+    public CallInfo startGroupCall(
+            final GroupId groupId,
+            final boolean ring
+    ) throws IOException, GroupNotFoundException, NotAGroupMemberException {
+        return context.getCallManager().startGroupCall(groupId, ring);
+    }
+
+    @Override
+    public void ringGroupCall(
+            final long callId,
+            final RecipientIdentifier.Single recipient
+    ) throws IOException, UnregisteredRecipientException {
+        final var recipientId = recipient == null ? null : context.getRecipientHelper().resolveRecipient(recipient);
+        context.getCallManager().ringGroupCall(callId, recipientId);
+    }
+
+    @Override
+    public void leaveGroupCall(final long callId) throws IOException {
+        context.getCallManager().leaveGroupCall(callId);
+    }
+
+    @Override
     public CallInfo acceptCall(final long callId) throws IOException {
         return context.getCallManager().acceptIncomingCall(callId);
     }
