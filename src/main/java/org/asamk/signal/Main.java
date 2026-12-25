@@ -71,6 +71,10 @@ public class Main {
             status = 2;
         }
         Shutdown.shutdownComplete();
+        // The shutdown hook must find nothing left to trigger: it would interrupt this thread (as jsonRpc
+        // registers) in the middle of System.exit, and a native image aborts when its tear-down is interrupted.
+        Shutdown.triggerShutdown();
+        Thread.interrupted();
         System.exit(status);
     }
 
