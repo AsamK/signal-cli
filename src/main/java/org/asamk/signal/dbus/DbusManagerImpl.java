@@ -26,6 +26,7 @@ import org.asamk.signal.manager.api.InvalidDeviceLinkException;
 import org.asamk.signal.manager.api.InvalidStickerException;
 import org.asamk.signal.manager.api.InvalidUsernameException;
 import org.asamk.signal.manager.api.LastGroupAdminException;
+import org.asamk.signal.manager.api.ListenerRegistration;
 import org.asamk.signal.manager.api.Message;
 import org.asamk.signal.manager.api.MessageEnvelope;
 import org.asamk.signal.manager.api.NonNormalizedPhoneNumberException;
@@ -948,10 +949,15 @@ public class DbusManagerImpl implements Manager {
     }
 
     @Override
-    public void addClosedListener(final Runnable listener) {
+    public ListenerRegistration addClosedListener(final Runnable listener) {
         synchronized (closedListeners) {
             closedListeners.add(listener);
         }
+        return () -> {
+            synchronized (closedListeners) {
+                closedListeners.remove(listener);
+            }
+        };
     }
 
     @Override
@@ -1045,10 +1051,12 @@ public class DbusManagerImpl implements Manager {
             weakHandlers.clear();
             messageHandlers.clear();
         }
+        final List<Runnable> listeners;
         synchronized (closedListeners) {
-            closedListeners.forEach(Runnable::run);
+            listeners = List.copyOf(closedListeners);
             closedListeners.clear();
         }
+        listeners.forEach(Runnable::run);
     }
 
     private SendMessageResults handleMessage(

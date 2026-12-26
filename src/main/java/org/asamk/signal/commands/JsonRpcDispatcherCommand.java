@@ -83,8 +83,8 @@ public class JsonRpcDispatcherCommand implements LocalCommand, MultiLocalCommand
         final var handler = new SignalJsonRpcDispatcherHandler(jsonOutputWriter,
                 lineSupplier,
                 receiveMode == ReceiveMode.MANUAL);
-        m.addClosedListener(() -> IOUtils.closeChannel(stdin));
-        try (final var _ = Shutdown.registerShutdownListener(() -> IOUtils.closeChannel(stdin))) {
+        try (final var _ = Shutdown.registerShutdownListener(() -> IOUtils.closeChannel(stdin));
+             final var _ = m.addClosedListener(() -> IOUtils.closeChannel(stdin))) {
             handler.handleConnection(m);
         }
     }

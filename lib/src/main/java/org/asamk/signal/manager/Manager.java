@@ -25,6 +25,7 @@ import org.asamk.signal.manager.api.InvalidDeviceLinkException;
 import org.asamk.signal.manager.api.InvalidStickerException;
 import org.asamk.signal.manager.api.InvalidUsernameException;
 import org.asamk.signal.manager.api.LastGroupAdminException;
+import org.asamk.signal.manager.api.ListenerRegistration;
 import org.asamk.signal.manager.api.Message;
 import org.asamk.signal.manager.api.MessageEnvelope;
 import org.asamk.signal.manager.api.NonNormalizedPhoneNumberException;
@@ -437,7 +438,10 @@ public interface Manager extends Closeable {
 
     void addAddressChangedListener(Runnable listener);
 
-    void addClosedListener(Runnable listener);
+    /**
+     * @return a registration that can be closed to remove the listener, when it's only needed temporarily
+     */
+    ListenerRegistration addClosedListener(Runnable listener);
 
     InputStream retrieveAttachment(final String id) throws IOException;
 
