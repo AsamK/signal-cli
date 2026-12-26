@@ -613,7 +613,7 @@ Identities have the following (case-sensitive) properties:
 * Uuid<x> (read-only) : Internal uuid representing the contact
 * Fingerprint<x> (read-only) : Byte array representing the fingerprint
 * SafetyNumber<s> (read-only) : String representation of the safety number used to verify trust
-* TrustLevel<s> (read-only) : Current trust level (UNSTRUSTED, TRUSTED_UNVERIFIED, TRUSTED_VERIFIED)
+* TrustLevel<s> (read-only) : Current trust level (UNTRUSTED, TRUSTED_UNVERIFIED, TRUSTED_VERIFIED)
 * AddedDate<x> (read-only) : Long representing the number of milliseconds since the Unix epoch
 * ScannableSafetyNumber<x> (read-only) : Byte array representation of the safety number
 
@@ -626,7 +626,7 @@ To get all properties, use:
 trust() -> <>::
 
 Establish trust with the given identity.
-TrustLevel will become TRUSTED_UNVERFIED
+TrustLevel will become TRUSTED_UNVERIFIED
 
 Exceptions: Failure
 
