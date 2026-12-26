@@ -96,9 +96,6 @@ public class SignalJsonRpcDispatcherHandler {
             subscribeReceive(m, true);
         }
 
-        final var currentThread = Thread.currentThread();
-        m.addClosedListener(currentThread::interrupt);
-
         handleConnection();
     }
 

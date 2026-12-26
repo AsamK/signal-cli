@@ -14,6 +14,7 @@ import java.net.InetSocketAddress;
 import java.net.SocketAddress;
 import java.net.StandardProtocolFamily;
 import java.net.UnixDomainSocketAddress;
+import java.nio.channels.Channel;
 import java.nio.channels.ClosedChannelException;
 import java.nio.channels.ServerSocketChannel;
 import java.nio.channels.SocketChannel;
@@ -95,6 +96,14 @@ public class IOUtils {
                 return null;
             }
         };
+    }
+
+    public static void closeChannel(final Channel channel) {
+        try {
+            channel.close();
+        } catch (IOException e) {
+            logger.debug("Failed to close channel", e);
+        }
     }
 
     public static InetSocketAddress parseInetSocketAddress(final String tcpAddress) throws UserErrorException {

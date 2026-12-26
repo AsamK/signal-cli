@@ -20,6 +20,7 @@ import java.io.FileDescriptor;
 import java.io.FileInputStream;
 import java.io.InputStreamReader;
 import java.nio.channels.Channels;
+import java.nio.channels.FileChannel;
 import java.util.List;
 import java.util.SequencedCollection;
 import java.util.function.Supplier;
@@ -76,13 +77,14 @@ public class JsonRpcDispatcherCommand implements LocalCommand, MultiLocalCommand
         m.setReceiveConfig(receiveConfig);
 
         final var jsonOutputWriter = (JsonWriter) outputWriter;
-        final var lineSupplier = getLineSupplier();
+        final var stdin = getStdinChannel();
+        final var lineSupplier = getLineSupplier(stdin);
 
         final var handler = new SignalJsonRpcDispatcherHandler(jsonOutputWriter,
                 lineSupplier,
                 receiveMode == ReceiveMode.MANUAL);
-        final var thread = Thread.currentThread();
-        Shutdown.registerShutdownListener(thread::interrupt);
+        Shutdown.registerShutdownListener(() -> IOUtils.closeChannel(stdin));
+        m.addClosedListener(() -> IOUtils.closeChannel(stdin));
         handler.handleConnection(m);
     }
 
@@ -99,19 +101,23 @@ public class JsonRpcDispatcherCommand implements LocalCommand, MultiLocalCommand
         c.addOnManagerAddedHandler(m -> m.setReceiveConfig(receiveConfig));
 
         final var jsonOutputWriter = (JsonWriter) outputWriter;
-        final var lineSupplier = getLineSupplier();
+        final var stdin = getStdinChannel();
+        final var lineSupplier = getLineSupplier(stdin);
 
         final var handler = new SignalJsonRpcDispatcherHandler(jsonOutputWriter,
                 lineSupplier,
                 receiveMode == ReceiveMode.MANUAL);
-        final var thread = Thread.currentThread();
-        Shutdown.registerShutdownListener(thread::interrupt);
+        Shutdown.registerShutdownListener(() -> IOUtils.closeChannel(stdin));
         handler.handleConnection(c);
     }
 
-    private static Supplier<String> getLineSupplier() {
-        // Use FileChannel for stdin, because System.in is uninterruptible
-        final var stdInCh = Channels.newInputStream((new FileInputStream(FileDescriptor.in)).getChannel());
-        return IOUtils.getLineSupplier(new InputStreamReader(stdInCh, IOUtils.getConsoleCharset()));
+    private static FileChannel getStdinChannel() {
+        // Use FileChannel for stdin, because closing it ends a blocking read, unlike with System.in
+        return new FileInputStream(FileDescriptor.in).getChannel();
+    }
+
+    private static Supplier<String> getLineSupplier(final FileChannel stdin) {
+        return IOUtils.getLineSupplier(new InputStreamReader(Channels.newInputStream(stdin),
+                IOUtils.getConsoleCharset()));
     }
 }
