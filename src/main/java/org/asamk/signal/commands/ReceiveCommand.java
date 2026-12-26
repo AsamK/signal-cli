@@ -89,8 +89,9 @@ public class ReceiveCommand implements LocalCommand, JsonRpcSingleCommand<Receiv
             };
             final var duration = timeout < 0 ? null : Duration.ofMillis((long) (timeout * 1000));
             final var maxMessages = maxMessagesRaw < 0 ? null : maxMessagesRaw;
-            Shutdown.registerShutdownListener(m::stopReceiveMessages);
-            m.receiveMessages(Optional.ofNullable(duration), Optional.ofNullable(maxMessages), handler);
+            try (final var _ = Shutdown.registerShutdownListener(m::stopReceiveMessages)) {
+                m.receiveMessages(Optional.ofNullable(duration), Optional.ofNullable(maxMessages), handler);
+            }
         } catch (IOException e) {
             throw new IOErrorException("Error while receiving messages: " + e.getMessage(), e);
         } catch (AlreadyReceivingException e) {
@@ -117,7 +118,9 @@ public class ReceiveCommand implements LocalCommand, JsonRpcSingleCommand<Receiv
             final var handler = new JsonReceiveMessageHandler(m, messages::add);
             final var duration = timeout < 0 ? null : Duration.ofMillis((long) (timeout * 1000));
             final var maxMessages = maxMessagesRaw < 0 ? null : maxMessagesRaw;
-            m.receiveMessages(Optional.ofNullable(duration), Optional.ofNullable(maxMessages), handler);
+            try (final var _ = Shutdown.registerShutdownListener(m::stopReceiveMessages)) {
+                m.receiveMessages(Optional.ofNullable(duration), Optional.ofNullable(maxMessages), handler);
+            }
             jsonWriter.write(messages);
         } catch (IOException e) {
             throw new IOErrorException("Error while receiving messages: " + e.getMessage(), e);
