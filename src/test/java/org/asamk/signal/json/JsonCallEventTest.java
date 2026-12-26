@@ -1,8 +1,11 @@
 package org.asamk.signal.json;
 
 import org.asamk.signal.manager.api.CallInfo;
+import org.asamk.signal.manager.api.GroupId;
 import org.asamk.signal.manager.api.RecipientAddress;
 import org.junit.jupiter.api.Test;
+
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -132,5 +135,33 @@ class JsonCallEventTest {
             assertEquals(reason, event.reason());
             assertEquals("ENDED", event.state());
         }
+    }
+
+    @Test
+    void fromGroupParticipantsEvent() {
+        var groupId = GroupId.unknownVersion(new byte[32]);
+        var participants = List.of("3e054dfe-caee-413d-9467-798546f692e1");
+        var callInfo = new CallInfo(300L,
+                CallInfo.State.CONNECTED,
+                null,
+                "unix:/tmp/test.sock",
+                "unix:/tmp/test.sock",
+                true,
+                groupId,
+                participants,
+                "3e054dfe-caee-413d-9467-798546f692e1",
+                "3e054dfe-caee-413d-9467-798546f692e1");
+
+        var event = JsonCallEvent.from(callInfo, "group_participants");
+
+        assertEquals(300L, event.callId());
+        assertEquals("CONNECTED", event.state());
+        assertEquals("group_participants", event.reason());
+        assertEquals(groupId.toBase64(), event.groupId());
+        assertEquals(participants, event.participants());
+        assertEquals("3e054dfe-caee-413d-9467-798546f692e1", event.speaker());
+        assertEquals("3e054dfe-caee-413d-9467-798546f692e1", event.camera());
+        assertNull(event.number());
+        assertNull(event.uuid());
     }
 }
