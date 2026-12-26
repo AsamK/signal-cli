@@ -1360,8 +1360,9 @@ public class RecipientStore implements RecipientIdCreator, RecipientResolver, Re
                 mergeRecipientsLocked(connection, pair.first(), toBeMergedRecipientId);
             }
         }
-        if (isSelf && address.username().isEmpty()) {
-            // Unlike for other recipients, a missing username means that there is none
+        if (isSelf && address.username().isEmpty() && selfAddressProvider.getSelfAddress().username().isEmpty()) {
+            // Unlike for other recipients, a missing username means that there is none.
+            // The given address may be outdated, if the username was set while waiting for the database lock.
             removeUsername(connection, pair.first());
         }
         return pair;

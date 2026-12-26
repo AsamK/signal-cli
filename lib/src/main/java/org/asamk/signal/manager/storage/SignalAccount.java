@@ -134,7 +134,7 @@ public class SignalAccount implements Closeable {
 
     private ServiceEnvironment serviceEnvironment;
     private String number;
-    private String username;
+    private volatile String username;
     private UsernameLinkComponents usernameLink;
     private String encryptedDeviceName;
     private int deviceId = 0;
@@ -163,6 +163,9 @@ public class SignalAccount implements Closeable {
     private final KeyValueEntry<Boolean> needsToRetryFailedMessages = new KeyValueEntry<>("retry-failed-messages",
             Boolean.class,
             true);
+    private final KeyValueEntry<Boolean> needsUsernameRestore = new KeyValueEntry<>("needs-username-restore",
+            Boolean.class,
+            false);
     private final KeyValueEntry<byte[]> cdsiToken = new KeyValueEntry<>("cdsi-token", byte[].class);
     private final KeyValueEntry<Long> lastRecipientsRefresh = new KeyValueEntry<>("last-recipients-refresh",
             long.class);
@@ -364,6 +367,7 @@ public class SignalAccount implements Closeable {
         pniAccountData.getSessionStore().archiveAllSessions();
         clearAllPreKeys();
         getKeyValueStore().storeEntry(lastRecipientsRefresh, null);
+        setNeedsUsernameRestore(false);
         save();
     }
 
@@ -416,6 +420,7 @@ public class SignalAccount implements Closeable {
         trustSelfIdentity(ServiceIdType.ACI);
         trustSelfIdentity(ServiceIdType.PNI);
         getKeyValueStore().storeEntry(lastRecipientsRefresh, null);
+        setNeedsUsernameRestore(true);
         clearSessionId();
     }
 
@@ -463,6 +468,7 @@ public class SignalAccount implements Closeable {
             trustSelfIdentity(ServiceIdType.PNI);
         }
         getKeyValueStore().storeEntry(lastRecipientsRefresh, null);
+        setNeedsUsernameRestore(true);
         clearSessionId();
     }
 
@@ -1466,16 +1472,18 @@ public class SignalAccount implements Closeable {
         return username;
     }
 
-    public void setUsername(final String username) {
+    public void setUsernameAndLink(final String username, final UsernameLinkComponents usernameLink) {
         this.username = username;
-        recipientStore.resolveSelfRecipientTrusted(getSelfRecipientAddress());
+        this.usernameLink = usernameLink;
+        // Save first, the self recipient is updated from the account file on the next start, if this is interrupted
         save();
+        recipientStore.resolveSelfRecipientTrusted(getSelfRecipientAddress());
     }
 
     public void setUsername(final String username, final Connection connection) throws SQLException {
         this.username = username;
-        recipientStore.resolveSelfRecipientTrusted(connection, getSelfRecipientAddress());
         save();
+        recipientStore.resolveSelfRecipientTrusted(connection, getSelfRecipientAddress());
     }
 
     public UsernameLinkComponents getUsernameLink() {
@@ -1485,6 +1493,17 @@ public class SignalAccount implements Closeable {
     public void setUsernameLink(final UsernameLinkComponents usernameLink) {
         this.usernameLink = usernameLink;
         save();
+    }
+
+    /**
+     * Registering removes the username on the server, but keeps it reserved for a few days, so it can be reclaimed.
+     */
+    public boolean needsUsernameRestore() {
+        return getKeyValueStore().getEntry(needsUsernameRestore);
+    }
+
+    public void setNeedsUsernameRestore(final boolean value) {
+        getKeyValueStore().storeEntry(needsUsernameRestore, value);
     }
 
     public ServiceEnvironment getServiceEnvironment() {

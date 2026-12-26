@@ -92,6 +92,9 @@ public final class StorageSyncModels {
                     .serverId(UuidUtil.toByteString(usernameLinkComponents.getServerId()))
                     .color(linkColor == null ? UsernameLink.Color.UNKNOWN : UsernameLink.Color.valueOf(linkColor))
                     .build());
+        } else {
+            // The builder is based on the last synced record, which may still contain the old link
+            builder.usernameLink(null);
         }
 
         return builder.build();

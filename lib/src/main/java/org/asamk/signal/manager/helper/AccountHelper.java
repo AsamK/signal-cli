@@ -19,6 +19,7 @@ import org.signal.core.models.ServiceId.ACI;
 import org.signal.core.models.ServiceId.PNI;
 import org.signal.core.util.Base64;
 import org.signal.core.util.crypto.DeviceNameCipher;
+import org.signal.libsignal.net.UsernameNotAvailableException;
 import org.signal.libsignal.protocol.IdentityKeyPair;
 import org.signal.libsignal.protocol.InvalidKeyException;
 import org.signal.libsignal.protocol.NoSessionException;
@@ -52,6 +53,7 @@ import org.whispersystems.signalservice.internal.push.exceptions.MismatchedDevic
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -109,7 +111,16 @@ public class AccountHelper {
                     && account.getRegistrationLockPin() != null) {
                 migrateRegistrationPin();
             }
-            if (account.getUsername() != null && account.getUsernameLink() == null) {
+            if (account.needsUsernameRestore()) {
+                try {
+                    refreshCurrentUsername();
+                } catch (IOException | BaseUsernameException e) {
+                    logger.warn("Failed to restore username", e);
+                }
+            }
+            if (account.getUsername() != null
+                    && account.getUsernameLink() == null
+                    && !account.needsUsernameRestore()) {
                 try {
                     tryToSetUsernameLink(new Username(account.getUsername()));
                 } catch (BaseUsernameException e) {
@@ -364,10 +375,12 @@ public class AccountHelper {
         return false;
     }
 
+    private static final Duration STORAGE_SYNC_TIMEOUT = Duration.ofSeconds(60);
     public static final int USERNAME_MIN_LENGTH = 3;
     public static final int USERNAME_MAX_LENGTH = 32;
 
     public void reserveUsernameFromNickname(String nickname) throws IOException, BaseUsernameException {
+        syncStorageBeforeUsernameChange();
         final var currentUsername = account.getUsername();
         if (currentUsername != null) {
             final var currentNickname = currentUsername.substring(0, currentUsername.indexOf('.'));
@@ -386,6 +399,7 @@ public class AccountHelper {
     }
 
     public void reserveExactUsername(String username) throws IOException, BaseUsernameException {
+        syncStorageBeforeUsernameChange();
         final var currentUsername = account.getUsername();
         if (currentUsername != null) {
             if (currentUsername.equals(username)) {
@@ -423,10 +437,9 @@ public class AccountHelper {
         final var username = candidates.get(hashIndex);
 
         final var linkComponents = confirmUsernameAndCreateNewLink(username);
-        account.setUsername(username.getUsername());
-        account.setUsernameLink(linkComponents);
-        account.getRecipientStore().resolveSelfRecipientTrusted(account.getSelfRecipientAddress());
-        account.getRecipientStore().rotateSelfStorageId();
+        account.setUsernameAndLink(username.getUsername(), linkComponents);
+        account.setNeedsUsernameRestore(false);
+        syncUsernameChange();
         logger.debug("[confirmUsername] Successfully confirmed username.");
     }
 
@@ -467,6 +480,7 @@ public class AccountHelper {
     public void refreshCurrentUsername() throws IOException, BaseUsernameException {
         final var localUsername = account.getUsername();
         if (localUsername == null) {
+            // Keep needsUsernameRestore, the username may still be received with the next storage sync
             return;
         }
 
@@ -488,18 +502,49 @@ public class AccountHelper {
             logger.debug("Attempting to resynchronize username.");
             try {
                 tryReserveConfirmUsername(username);
-            } catch (NonSuccessfulResponseCodeException e) {
+            } catch (IOException e) {
                 logger.debug("[confirmUsername] Failed to reserve confirm username: {} ({})",
                         e.getMessage(),
                         e.getClass().getSimpleName());
-                account.setUsername(null);
-                account.setUsernameLink(null);
-                account.getRecipientStore().rotateSelfStorageId();
+                if (isPermanentReclaimError(e)) {
+                    logger.warn("The username can't be reclaimed, removing it. It needs to be set again.");
+                    account.setUsernameAndLink(null, null);
+                    account.setNeedsUsernameRestore(false);
+                    syncUsernameChange();
+                }
                 throw e;
             }
         } else {
             logger.debug("Username already set, not refreshing.");
         }
+        account.setNeedsUsernameRestore(false);
+    }
+
+    /**
+     * Other errors, e.g. rate limits or server errors, are temporary and must not remove the username.
+     */
+    static boolean isPermanentReclaimError(final IOException e) {
+        return switch (e) {
+            // 409: username is not reserved, 410: username is not available
+            case NonSuccessfulResponseCodeException ex -> ex.code == 409 || ex.code == 410;
+            case BadRequestException ex -> ex.getError() instanceof UsernameNotAvailableException;
+            default -> false;
+        };
+    }
+
+    /**
+     * When merging, the username of the remote account record always wins. So fetch pending changes from other devices
+     * first, otherwise the next sync would revert the username change.
+     */
+    private void syncStorageBeforeUsernameChange() {
+        if (!context.getJobExecutor().runSynchronously(new SyncStorageJob(), STORAGE_SYNC_TIMEOUT)) {
+            logger.warn("Storage sync didn't finish before changing the username.");
+        }
+    }
+
+    private void syncUsernameChange() {
+        account.getRecipientStore().rotateSelfStorageId();
+        context.getJobExecutor().enqueueJob(new SyncStorageJob());
     }
 
     private void tryReserveConfirmUsername(final Username username) throws IOException {
@@ -516,7 +561,7 @@ public class AccountHelper {
             account.setUsernameLink(linkComponents);
             logger.debug("[confirmUsername] Successfully reclaimed existing username and link.");
         }
-        account.getRecipientStore().rotateSelfStorageId();
+        syncUsernameChange();
     }
 
     private void tryToSetUsernameLink(Username username) {
@@ -524,6 +569,7 @@ public class AccountHelper {
             try {
                 final var linkComponents = createUsernameLink(username);
                 account.setUsernameLink(linkComponents);
+                syncUsernameChange();
                 break;
             } catch (IOException e) {
                 logger.debug("[tryToSetUsernameLink] Failed with IOException on attempt {}/3", i, e);
@@ -533,9 +579,11 @@ public class AccountHelper {
 
     @SuppressWarnings("unchecked")
     public void deleteUsername() throws IOException {
+        syncStorageBeforeUsernameChange();
         handleResponseException(dependencies.getAccountApi().deleteUsernameHash());
-        account.setUsernameLink(null);
-        account.setUsername(null);
+        account.setUsernameAndLink(null, null);
+        account.setNeedsUsernameRestore(false);
+        syncUsernameChange();
         logger.debug("[deleteUsername] Successfully deleted the username.");
     }
 

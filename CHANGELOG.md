@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- Fix deleted username and username link being restored by the storage sync
+- Keep the username if reclaiming it after registration fails temporarily, and retry on the next start
+- Sync username changes to linked devices immediately
+
 ## [0.14.11] - 2026-12-07
 
 ### Added

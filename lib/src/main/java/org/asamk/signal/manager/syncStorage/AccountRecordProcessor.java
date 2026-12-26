@@ -200,9 +200,13 @@ public class AccountRecordProcessor extends DefaultStorageRecordProcessor<Signal
         account.setUsername(!accountProto.username.isEmpty() ? accountProto.username : null, connection);
         if (accountProto.usernameLink != null) {
             final var usernameLink = accountProto.usernameLink;
-            account.setUsernameLink(new UsernameLinkComponents(usernameLink.entropy.toByteArray(),
-                    UuidUtil.parseOrThrow(usernameLink.serverId.toByteArray())));
-            account.getConfigurationStore().setUsernameLinkColor(connection, usernameLink.color.name());
+            final var serverId = UuidUtil.INSTANCE.parseOrNull(usernameLink.serverId.toByteArray());
+            if (serverId != null) {
+                account.setUsernameLink(new UsernameLinkComponents(usernameLink.entropy.toByteArray(), serverId));
+                account.getConfigurationStore().setUsernameLinkColor(connection, usernameLink.color.name());
+            } else {
+                logger.warn("Remote username link has a malformed server id, ignoring the username link.");
+            }
         }
 
         if (accountProto.profileKey.size() > 0) {
