@@ -1347,19 +1347,34 @@ public class RecipientStore implements RecipientIdCreator, RecipientResolver, Re
             final RecipientAddress address,
             final boolean isSelf
     ) throws SQLException {
+        final Pair<RecipientId, List<RecipientId>> pair;
         if (address.hasSingleIdentifier() || (
                 !isSelf && selfAddressProvider.getSelfAddress().matches(address)
         )) {
-            return new Pair<>(resolveRecipientLocked(connection, address), List.of());
+            pair = new Pair<>(resolveRecipientLocked(connection, address), List.of());
         } else {
-            final var pair = MergeRecipientHelper.resolveRecipientTrustedLocked(new HelperStore(connection), address);
+            pair = MergeRecipientHelper.resolveRecipientTrustedLocked(new HelperStore(connection), address);
             markRegistered(connection, pair.first());
 
             for (final var toBeMergedRecipientId : pair.second()) {
                 mergeRecipientsLocked(connection, pair.first(), toBeMergedRecipientId);
             }
-            return pair;
         }
+        if (isSelf && address.username().isEmpty()) {
+            // Unlike for other recipients, a missing username means that there is none
+            removeUsername(connection, pair.first());
+        }
+        return pair;
+    }
+
+    private void removeUsername(final Connection connection, final RecipientId recipientId) throws SQLException {
+        final var address = resolveRecipientAddress(connection, recipientId);
+        if (address.username().isEmpty()) {
+            return;
+        }
+        updateRecipientAddress(connection,
+                recipientId,
+                new RecipientAddress(address.aci(), address.pni(), address.number(), Optional.empty()));
     }
 
     private void mergeRecipients(
