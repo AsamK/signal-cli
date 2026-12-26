@@ -22,6 +22,8 @@ import static org.asamk.signal.util.SendMessageResultUtils.outputResult;
 
 public class SendPinMessageCommand implements JsonRpcLocalCommand {
 
+    private static final int DEFAULT_PIN_DURATION = -1;
+
     @Override
     public String getName() {
         return "sendPinMessage";
@@ -40,7 +42,7 @@ public class SendPinMessageCommand implements JsonRpcLocalCommand {
 
         subparser.addArgument("-d", "--pin-duration")
                 .type(int.class)
-                .setDefault(-1)
+                .setDefault(DEFAULT_PIN_DURATION)
                 .help("Specify the pin duration in seconds. Use -1 for forever.");
         subparser.addArgument("-a", "--target-author")
                 .required(true)
@@ -84,7 +86,7 @@ public class SendPinMessageCommand implements JsonRpcLocalCommand {
             targetAuthorIdentifier = CommandUtil.getSingleRecipientIdentifier(targetAuthor, m.getSelfNumber());
         }
         try {
-            final var results = m.sendPinMessage(pinDuration,
+            final var results = m.sendPinMessage(pinDuration == null ? DEFAULT_PIN_DURATION : pinDuration,
                     targetAuthorIdentifier,
                     targetTimestamp,
                     recipientIdentifiers,
