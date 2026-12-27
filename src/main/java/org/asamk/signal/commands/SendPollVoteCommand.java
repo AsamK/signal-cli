@@ -18,6 +18,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
+import java.util.List;
 
 import static org.asamk.signal.util.SendMessageResultUtils.outputResult;
 
@@ -81,12 +82,16 @@ public class SendPollVoteCommand implements JsonRpcLocalCommand {
         final var pollAuthorString = ns.getString("poll-author");
         final var pollAuthor = CommandUtil.getSingleRecipientIdentifier(pollAuthorString, selfNumber);
         final var options = ns.<Integer>getList("option");
+        if (options == null && ns instanceof JsonRpcNamespace rpc
+                && (rpc.getAttrs().containsKey("option") || rpc.getAttrs().containsKey("options"))) {
+            throw new UserErrorException("Poll options must not be null");
+        }
         final var voteCount = ns.getInt("vote-count");
 
         try {
             var results = m.sendPollVoteMessage(pollAuthor,
                     pollTimestamp,
-                    options,
+                    options == null ? List.of() : options,
                     voteCount,
                     recipientIdentifiers,
                     notifySelf);
