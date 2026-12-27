@@ -1,7 +1,6 @@
 package org.asamk.signal.manager.config;
 
 import org.asamk.signal.manager.api.ServiceEnvironment;
-import org.signal.libsignal.net.Network;
 import org.signal.libsignal.protocol.ecc.ECPublicKey;
 import org.signal.network.config.SignalServiceConfiguration;
 
@@ -9,7 +8,7 @@ import java.util.List;
 
 public record ServiceEnvironmentConfig(
         ServiceEnvironment type,
-        Network.Environment netEnvironment,
+        LibSignalNetwork libSignalNetwork,
         SignalServiceConfiguration signalServiceConfiguration,
         List<ECPublicKey> unidentifiedSenderTrustRoots,
         String cdsiMrenclave,
