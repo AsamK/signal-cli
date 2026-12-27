@@ -1926,12 +1926,32 @@ public class ManagerImpl implements Manager {
 
     @Override
     public InputStream retrieveSticker(final StickerPackId stickerPackId, final int stickerId) throws IOException {
-        var streamDetails = context.getStickerPackStore().retrieveSticker(stickerPackId, stickerId);
+        return retrieveSticker(stickerPackId,
+                stickerId,
+                context.getStickerPackStore(),
+                id -> account.getStickerStore().getStickerPack(id),
+                (id, key) -> context.getStickerHelper().retrieveStickerPack(id, key));
+    }
+
+    @FunctionalInterface
+    interface StickerPackDownloader {
+        void download(StickerPackId packId, byte[] packKey) throws InvalidMessageException, IOException;
+    }
+
+    static InputStream retrieveSticker(
+            final StickerPackId stickerPackId,
+            final int stickerId,
+            final StickerPackStore store,
+            final Function<StickerPackId, StickerPack> findPack,
+            final StickerPackDownloader downloader
+    ) throws IOException {
+        var streamDetails = store.retrieveSticker(stickerPackId, stickerId);
         if (streamDetails == null) {
-            final var pack = account.getStickerStore().getStickerPack(stickerPackId);
+            final var pack = findPack.apply(stickerPackId);
             if (pack != null) {
                 try {
-                    context.getStickerHelper().retrieveStickerPack(stickerPackId, pack.packKey());
+                    downloader.download(stickerPackId, pack.packKey());
+                    streamDetails = store.retrieveSticker(stickerPackId, stickerId);
                 } catch (InvalidMessageException e) {
                     logger.warn("Failed to download sticker pack");
                 }
