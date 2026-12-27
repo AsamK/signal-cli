@@ -61,6 +61,7 @@ import org.asamk.signal.manager.api.RecipientIdentifier;
 import org.asamk.signal.manager.api.SendGroupMessageResults;
 import org.asamk.signal.manager.api.SendMessageResult;
 import org.asamk.signal.manager.api.SendMessageResults;
+import org.asamk.signal.manager.api.StickerPack;
 import org.asamk.signal.manager.api.StickerPackId;
 import org.asamk.signal.manager.api.StickerPackInvalidException;
 import org.asamk.signal.manager.api.StickerPackUrl;
@@ -88,21 +89,15 @@ import org.asamk.signal.manager.storage.groups.GroupInfoV2;
 import org.asamk.signal.manager.storage.identities.IdentityInfo;
 import org.asamk.signal.manager.storage.recipients.RecipientAddress;
 import org.asamk.signal.manager.storage.recipients.RecipientId;
-import org.asamk.signal.manager.storage.stickerPacks.JsonStickerPack;
 import org.asamk.signal.manager.storage.stickerPacks.StickerPackStore;
-import org.asamk.signal.manager.storage.stickers.StickerPack;
-import org.asamk.signal.manager.util.KeyUtils;
 import org.asamk.signal.manager.util.MimeUtils;
 import org.asamk.signal.manager.util.PhoneNumberFormatter;
-import org.asamk.signal.manager.util.StickerUtils;
 import org.signal.core.models.ServiceId;
 import org.signal.core.models.ServiceId.ACI;
 import org.signal.core.models.ServiceId.PNI;
-import org.signal.core.util.Hex;
 import org.signal.core.util.crypto.DeviceName;
 import org.signal.core.util.crypto.DeviceNameCipher;
 import org.signal.libsignal.net.LinkedDevice;
-import org.signal.libsignal.protocol.InvalidMessageException;
 import org.signal.libsignal.protocol.NoSessionException;
 import org.signal.libsignal.usernames.BaseUsernameException;
 import org.signal.network.exceptions.NonSuccessfulResponseCodeException;
@@ -1026,29 +1021,7 @@ public class ManagerImpl implements Manager {
                     quote.groupId().map(groupId -> ByteString.of(groupId.serialize())).orElse(null)));
         }
         if (message.sticker().isPresent()) {
-            final var sticker = message.sticker().get();
-            final var packId = StickerPackId.deserialize(sticker.packId());
-            final var stickerId = sticker.stickerId();
-
-            final var stickerPack = context.getAccount().getStickerStore().getStickerPack(packId);
-            if (stickerPack == null) {
-                throw new InvalidStickerException("Sticker pack not found");
-            }
-            final var manifest = context.getStickerHelper().getOrRetrieveStickerPack(packId, stickerPack.packKey());
-            if (manifest.stickers().size() <= stickerId) {
-                throw new InvalidStickerException("Sticker id not part of this pack");
-            }
-            final var manifestSticker = manifest.stickers().get(stickerId);
-            final var streamDetails = context.getStickerPackStore().retrieveSticker(packId, stickerId);
-            if (streamDetails == null) {
-                throw new InvalidStickerException("Missing local sticker file");
-            }
-            final var stickerAttachment = context.getAttachmentHelper().createStickerAttachmentStream(streamDetails);
-            messageBuilder.withSticker(new SignalServiceDataMessage.Sticker(packId.serialize(),
-                    stickerPack.packKey(),
-                    stickerId,
-                    manifestSticker.emoji(),
-                    stickerAttachment));
+            messageBuilder.withSticker(context.getStickerHelper().createSticker(message.sticker().get()));
         }
         if (!message.previews().isEmpty()) {
             final var previews = new ArrayList<SignalServicePreview>(message.previews().size());
@@ -1456,56 +1429,17 @@ public class ManagerImpl implements Manager {
 
     @Override
     public StickerPackUrl uploadStickerPack(File path) throws IOException, StickerPackInvalidException {
-        var manifest = StickerUtils.getSignalServiceStickerManifestUpload(path);
-
-        var messageSender = dependencies.getMessageSender();
-
-        var packKey = KeyUtils.createStickerUploadKey();
-        var packIdString = messageSender.uploadStickerManifest(manifest, packKey);
-        var packId = StickerPackId.deserialize(Hex.fromStringCondensed(packIdString));
-
-        var sticker = new StickerPack(packId, packKey);
-        account.getStickerStore().addStickerPack(sticker);
-        context.getSyncHelper().sendStickerOperationsMessage(List.of(sticker), List.of());
-
-        return new StickerPackUrl(packId, packKey);
+        return context.getStickerHelper().uploadStickerPack(path);
     }
 
     @Override
     public void installStickerPack(StickerPackUrl url) throws IOException {
-        final var packId = url.packId();
-        final var packKey = url.packKey();
-        try {
-            context.getStickerHelper().retrieveStickerPack(packId, packKey);
-        } catch (InvalidMessageException e) {
-            throw new IOException(e);
-        }
-
-        final var sticker = context.getStickerHelper().addOrUpdateStickerPack(packId, packKey, true);
-        context.getSyncHelper().sendStickerOperationsMessage(List.of(sticker), List.of());
+        context.getStickerHelper().installStickerPack(url);
     }
 
     @Override
-    public List<org.asamk.signal.manager.api.StickerPack> getStickerPacks() {
-        final var stickerPackStore = context.getStickerPackStore();
-        return account.getStickerStore().getStickerPacks().stream().map(pack -> {
-            if (stickerPackStore.existsStickerPack(pack.packId())) {
-                try {
-                    final var manifest = stickerPackStore.retrieveManifest(pack.packId());
-                    return new org.asamk.signal.manager.api.StickerPack(pack.packId(),
-                            new StickerPackUrl(pack.packId(), pack.packKey()),
-                            pack.isInstalled(),
-                            manifest.title(),
-                            manifest.author(),
-                            Optional.ofNullable(manifest.cover() == null ? null : manifest.cover().toApi()),
-                            manifest.stickers().stream().map(JsonStickerPack.JsonSticker::toApi).toList());
-                } catch (Exception e) {
-                    logger.warn("Failed to read local sticker pack manifest: {}", e.getMessage(), e);
-                }
-            }
-
-            return new org.asamk.signal.manager.api.StickerPack(pack.packId(), pack.packKey(), pack.isInstalled());
-        }).toList();
+    public List<StickerPack> getStickerPacks() {
+        return context.getStickerHelper().getStickerPacks();
     }
 
     @Override

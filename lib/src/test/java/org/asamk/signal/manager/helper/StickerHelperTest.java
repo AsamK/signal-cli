@@ -1,9 +1,12 @@
 package org.asamk.signal.manager.helper;
 
 import org.asamk.signal.manager.Settings;
+import org.asamk.signal.manager.api.InvalidStickerException;
+import org.asamk.signal.manager.api.Message;
 import org.asamk.signal.manager.api.ServiceEnvironment;
 import org.asamk.signal.manager.api.StickerPackId;
 import org.asamk.signal.manager.storage.SignalAccount;
+import org.asamk.signal.manager.storage.stickerPacks.JsonStickerPack;
 import org.asamk.signal.manager.storage.stickerPacks.StickerPackStore;
 import org.asamk.signal.manager.storage.stickers.StickerPack;
 import org.junit.jupiter.api.AfterEach;
@@ -14,6 +17,8 @@ import org.signal.libsignal.protocol.InvalidMessageException;
 
 import java.io.IOException;
 import java.nio.file.Path;
+import java.util.List;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -112,6 +117,63 @@ class StickerHelperTest {
         });
 
         assertSame(failure, assertThrows(IOException.class, () -> helper.retrieveSticker(PACK_ID, STICKER_ID)));
+    }
+
+    @Test
+    void listsPacksWithAndWithoutLocalManifest() throws IOException {
+        addKnownPack();
+        final var helper = new FakeDownloadStickerHelper(() -> {});
+
+        final var withoutManifest = helper.getStickerPacks();
+        assertEquals(1, withoutManifest.size());
+        assertEquals(PACK_ID, withoutManifest.getFirst().packId());
+        assertEquals("", withoutManifest.getFirst().title());
+        assertEquals(List.of(), withoutManifest.getFirst().stickers());
+
+        storeSticker(DATA);
+        storeManifest();
+        final var withManifest = helper.getStickerPacks();
+        assertEquals(1, withManifest.size());
+        assertEquals("title", withManifest.getFirst().title());
+        assertEquals("author", withManifest.getFirst().author());
+        assertEquals(Optional.empty(), withManifest.getFirst().cover());
+        assertEquals(List.of(new org.asamk.signal.manager.api.StickerPack.Sticker(0, "emoji", "image/webp")),
+                withManifest.getFirst().stickers());
+        assertEquals(0, helper.downloads);
+    }
+
+    @Test
+    void stickerOfUnknownPackCannotBeSent() {
+        final var helper = new FakeDownloadStickerHelper(() -> {});
+
+        assertInvalidSticker("Sticker pack not found", helper, 0);
+        assertEquals(0, helper.downloads);
+    }
+
+    @Test
+    void stickerMissingFromPackCannotBeSent() {
+        addKnownPack();
+        final var helper = new FakeDownloadStickerHelper(() -> {
+            storeSticker(DATA);
+            storeManifest();
+        });
+
+        assertInvalidSticker("Sticker id not part of this pack", helper, 1);
+        assertInvalidSticker("Missing local sticker file", helper, 0);
+    }
+
+    private static void assertInvalidSticker(final String message, final StickerHelper helper, final int stickerId) {
+        final var error = assertThrows(InvalidStickerException.class,
+                () -> helper.createSticker(new Message.Sticker(PACK_ID.serialize(), stickerId)));
+        assertEquals(message, error.getMessage());
+    }
+
+    private void storeManifest() throws IOException {
+        stickerPackStore.storeManifest(PACK_ID,
+                new JsonStickerPack("title",
+                        "author",
+                        null,
+                        List.of(new JsonStickerPack.JsonSticker(0, "emoji", "0", "image/webp"))));
     }
 
     private void addKnownPack() {

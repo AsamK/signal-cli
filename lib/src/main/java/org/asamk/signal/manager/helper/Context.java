@@ -73,7 +73,7 @@ public class Context implements AutoCloseable {
         return avatarStore;
     }
 
-    public StickerPackStore getStickerPackStore() {
+    StickerPackStore getStickerPackStore() {
         return stickerPackStore;
     }
 
