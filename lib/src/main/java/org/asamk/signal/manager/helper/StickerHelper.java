@@ -11,6 +11,7 @@ import org.signal.core.util.Hex;
 import org.signal.libsignal.protocol.InvalidMessageException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.whispersystems.signalservice.api.util.StreamDetails;
 
 import java.io.IOException;
 import java.util.HashSet;
@@ -67,6 +68,32 @@ public class StickerHelper {
             throw new InvalidStickerException("Failed to load sticker pack manifest");
         }
         return manifest;
+    }
+
+    /**
+     * Opens a sticker, downloading its pack first if the pack is known but the sticker is not available locally.
+     *
+     * @return the sticker or null if it could not be found
+     */
+    public StreamDetails retrieveSticker(final StickerPackId packId, final int stickerId) throws IOException {
+        final var stickerPackStore = context.getStickerPackStore();
+        final var streamDetails = stickerPackStore.retrieveSticker(packId, stickerId);
+        if (streamDetails != null) {
+            return streamDetails;
+        }
+
+        final var pack = account.getStickerStore().getStickerPack(packId);
+        if (pack == null) {
+            return null;
+        }
+
+        try {
+            retrieveStickerPack(packId, pack.packKey());
+        } catch (InvalidMessageException e) {
+            logger.warn("Failed to download sticker pack");
+            return null;
+        }
+        return stickerPackStore.retrieveSticker(packId, stickerId);
     }
 
     public void retrieveStickerPack(StickerPackId packId, byte[] packKey) throws InvalidMessageException, IOException {
