@@ -18,6 +18,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
+import java.util.List;
 
 import static org.asamk.signal.util.SendMessageResultUtils.outputResult;
 
@@ -86,7 +87,7 @@ public class SendPollVoteCommand implements JsonRpcLocalCommand {
         try {
             var results = m.sendPollVoteMessage(pollAuthor,
                     pollTimestamp,
-                    options,
+                    options == null ? List.of() : options,
                     voteCount,
                     recipientIdentifiers,
                     notifySelf);
