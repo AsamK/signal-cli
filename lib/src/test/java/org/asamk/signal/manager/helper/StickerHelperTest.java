@@ -14,6 +14,9 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.signal.libsignal.protocol.InvalidMessageException;
+import org.whispersystems.signalservice.api.messages.SignalServiceAttachmentPointer;
+import org.whispersystems.signalservice.api.messages.SignalServiceAttachmentStream;
+import org.whispersystems.signalservice.internal.push.http.ResumableUploadSpec;
 
 import java.io.IOException;
 import java.nio.file.Path;
@@ -47,7 +50,12 @@ class StickerHelperTest {
                 ServiceEnvironment.STAGING,
                 Settings.DEFAULT);
         stickerPackStore = new StickerPackStore(directory.resolve("stickers").toFile());
-        context = new Context(account, null, null, null, null, stickerPackStore);
+        context = new Context(account, null, null, null, null, stickerPackStore) {
+            @Override
+            public AttachmentHelper getAttachmentHelper() {
+                return new AttachmentHelper(new FakeUploader(), () -> directory.toFile());
+            }
+        };
     }
 
     @AfterEach
@@ -137,7 +145,8 @@ class StickerHelperTest {
         assertEquals("title", withManifest.getFirst().title());
         assertEquals("author", withManifest.getFirst().author());
         assertEquals(Optional.empty(), withManifest.getFirst().cover());
-        assertEquals(List.of(new org.asamk.signal.manager.api.StickerPack.Sticker(0, "emoji", "image/webp")),
+        assertEquals(List.of(new org.asamk.signal.manager.api.StickerPack.Sticker(9, "first", "image/webp"),
+                        new org.asamk.signal.manager.api.StickerPack.Sticker(STICKER_ID, "second", "image/webp")),
                 withManifest.getFirst().stickers());
         assertEquals(0, helper.downloads);
     }
@@ -158,8 +167,39 @@ class StickerHelperTest {
             storeManifest();
         });
 
+        // Valid as list index, but not as id
         assertInvalidSticker("Sticker id not part of this pack", helper, 1);
-        assertInvalidSticker("Missing local sticker file", helper, 0);
+        assertInvalidSticker("Missing local sticker file", helper, 9);
+    }
+
+    @Test
+    void stickerToSendIsLookedUpById() throws Exception {
+        addKnownPack();
+        storeSticker(DATA);
+        storeManifest();
+
+        assertSentSticker();
+    }
+
+    @Test
+    void stickerToSendIsLookedUpByFileNameInOldManifestWithoutIds() throws Exception {
+        addKnownPack();
+        storeSticker(DATA);
+        storeManifest(null, null);
+
+        assertSentSticker();
+    }
+
+    private void assertSentSticker() throws Exception {
+        final var sticker = new FakeDownloadStickerHelper(() -> {}).createSticker(new Message.Sticker(PACK_ID.serialize(),
+                STICKER_ID));
+        try (final var stream = sticker.getAttachment().asStream().getInputStream()) {
+            assertArrayEquals(DATA, stream.readAllBytes());
+        }
+        assertArrayEquals(PACK_ID.serialize(), sticker.getPackId());
+        assertArrayEquals(PACK_KEY, sticker.getPackKey());
+        assertEquals(STICKER_ID, sticker.getStickerId());
+        assertEquals("second", sticker.getEmoji());
     }
 
     private static void assertInvalidSticker(final String message, final StickerHelper helper, final int stickerId) {
@@ -169,11 +209,19 @@ class StickerHelperTest {
     }
 
     private void storeManifest() throws IOException {
+        storeManifest(9, STICKER_ID);
+    }
+
+    private void storeManifest(final Integer firstId, final Integer secondId) throws IOException {
         stickerPackStore.storeManifest(PACK_ID,
                 new JsonStickerPack("title",
                         "author",
                         null,
-                        List.of(new JsonStickerPack.JsonSticker(0, "emoji", "0", "image/webp"))));
+                        List.of(new JsonStickerPack.JsonSticker(firstId, "first", "9", "image/webp"),
+                                new JsonStickerPack.JsonSticker(secondId,
+                                        "second",
+                                        String.valueOf(STICKER_ID),
+                                        "image/webp"))));
     }
 
     private void addKnownPack() {
@@ -187,6 +235,19 @@ class StickerHelperTest {
     private static byte[] read(final StickerHelper helper, final int stickerId) throws IOException {
         try (final var stream = helper.retrieveSticker(PACK_ID, stickerId).getStream()) {
             return stream.readAllBytes();
+        }
+    }
+
+    private static class FakeUploader implements AttachmentHelper.Uploader {
+
+        @Override
+        public ResumableUploadSpec getResumableUploadSpec(final long ciphertextLength) {
+            return null;
+        }
+
+        @Override
+        public SignalServiceAttachmentPointer upload(final SignalServiceAttachmentStream stream) {
+            throw new AssertionError("Stickers are uploaded when the message is sent");
         }
     }
 

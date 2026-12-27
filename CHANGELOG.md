@@ -8,6 +8,7 @@
 - Keep the username if reclaiming it after registration fails temporarily, and retry on the next start
 - Sync username changes to linked devices immediately
 - Fix first `getSticker` call failing if the sticker pack had not been downloaded yet (Thanks @codeiou)
+- Fix sending stickers from packs whose sticker ids are not consecutive
 - Fix JSON-RPC `sendPinMessage` failing without `pinDuration` (Thanks @codeiou)
 - Emit DBus signals for group updates again (Thanks @codeiou)
 - Fix non-ASCII characters in terminal output, input and file paths in native build (Thanks @codeiou)

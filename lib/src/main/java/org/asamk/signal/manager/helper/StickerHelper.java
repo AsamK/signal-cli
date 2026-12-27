@@ -103,10 +103,12 @@ public class StickerHelper {
             throw new InvalidStickerException("Sticker pack not found");
         }
         final var manifest = getOrRetrieveStickerPack(packId, stickerPack.packKey());
-        if (manifest.stickers().size() <= stickerId) {
-            throw new InvalidStickerException("Sticker id not part of this pack");
-        }
-        final var manifestSticker = manifest.stickers().get(stickerId);
+        final var manifestSticker = manifest.stickers()
+                .stream()
+                .map(JsonStickerPack.JsonSticker::toApi)
+                .filter(s -> s.id() == stickerId)
+                .findFirst()
+                .orElseThrow(() -> new InvalidStickerException("Sticker id not part of this pack"));
         final var streamDetails = context.getStickerPackStore().retrieveSticker(packId, stickerId);
         if (streamDetails == null) {
             throw new InvalidStickerException("Missing local sticker file");

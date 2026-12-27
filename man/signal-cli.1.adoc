@@ -1094,7 +1094,7 @@ The attachment data is returned as a Base64 String.
 Specify the id of a sticker pack (hex encoded).
 
 *--sticker-id* [STICKER_ID]::
-Specify the index of a sticker in the sticker pack.
+Specify the id of a sticker in the sticker pack.
 
 === daemon
 
