@@ -4,10 +4,15 @@
 
 ### Fixed
 
-- Fix deleted username and username link being restored by the storage sync
+- Fix deleted username and username link being restored by the storage sync (Thanks @codeiou)
 - Keep the username if reclaiming it after registration fails temporarily, and retry on the next start
 - Sync username changes to linked devices immediately
 - Fix first `getSticker` call failing if the sticker pack had not been downloaded yet (Thanks @codeiou)
+- Fix JSON-RPC `sendPinMessage` failing without `pinDuration` (Thanks @codeiou)
+- Emit DBus signals for group updates again (Thanks @codeiou)
+- Fix non-ASCII characters in terminal output, input and file paths in native build (Thanks @codeiou)
+- Fix JSON output of admin deleted messages in native build (Thanks @codeiou)
+- Fix leaking threads when an account is closed (Thanks @dayowe)
 
 ## [0.14.11] - 2026-12-07
 
