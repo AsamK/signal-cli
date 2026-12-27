@@ -15,6 +15,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 @Timeout(30)
@@ -75,6 +76,17 @@ class SignalDependenciesTest {
             assertEquals(1, closes.get());
             assertThrows(IllegalStateException.class, dependencies::getPushServiceSocket);
             assertThrows(IllegalStateException.class, dependencies::getCallingApi);
+        }
+    }
+
+    @Test
+    void accountsShareTheLibSignalNetwork() {
+        final var config = ServiceConfig.getServiceEnvironmentConfig(ServiceEnvironment.STAGING, "test");
+        try (
+                final var first = new SignalDependencies(config, "test", null, null, 0, null, null);
+                final var second = new SignalDependencies(config, "test", null, null, 0, null, null)
+        ) {
+            assertSame(first.getLibSignalNetwork(), second.getLibSignalNetwork());
         }
     }
 }

@@ -2,7 +2,6 @@ package org.asamk.signal.manager.internal;
 
 import org.asamk.signal.manager.config.ServiceConfig;
 import org.asamk.signal.manager.config.ServiceEnvironmentConfig;
-import org.asamk.signal.manager.util.Utils;
 import org.signal.core.util.UptimeSleepTimer;
 import org.signal.libsignal.metadata.certificate.CertificateValidator;
 import org.signal.libsignal.net.Network;
@@ -22,8 +21,6 @@ import org.signal.network.api.UsernameApi;
 import org.signal.network.rest.SignalRestClient;
 import org.signal.network.service.CdnService;
 import org.signal.network.service.StorageServiceService;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.whispersystems.signalservice.api.SignalServiceAccountManager;
 import org.whispersystems.signalservice.api.SignalServiceDataStore;
 import org.whispersystems.signalservice.api.SignalServiceMessageReceiver;
@@ -48,20 +45,14 @@ import org.whispersystems.signalservice.api.websocket.SignalWebSocket;
 import org.whispersystems.signalservice.internal.push.PushServiceSocket;
 import org.whispersystems.signalservice.internal.websocket.LibSignalChatConnection;
 
-import java.io.IOException;
-import java.net.InetSocketAddress;
-import java.net.Proxy;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Supplier;
 
 public class SignalDependencies implements AutoCloseable {
-
-    private static final Logger logger = LoggerFactory.getLogger(SignalDependencies.class);
 
     private final Object LOCK = new Object();
     private volatile boolean closed;
@@ -191,45 +182,10 @@ public class SignalDependencies implements AutoCloseable {
 
     public Network getLibSignalNetwork() {
         return getOrCreate(() -> libSignalNetwork, () -> {
-            libSignalNetwork = new Network(serviceEnvironmentConfig.netEnvironment(),
-                    userAgent,
-                    Map.of(),
-                    Network.BuildVariant.PRODUCTION);
-            setSignalNetworkProxy(libSignalNetwork);
+            libSignalNetwork = serviceEnvironmentConfig.libSignalNetwork().get();
+            // The network is shared, reset the connection backoff from failed attempts of previously loaded accounts
+            libSignalNetwork.onNetworkChange();
         });
-    }
-
-    private void setSignalNetworkProxy(Network libSignalNetwork) {
-        final var tlsProxy = serviceEnvironmentConfig.signalServiceConfiguration().getSignalProxy();
-        if (tlsProxy.isPresent()) {
-            try {
-                libSignalNetwork.setProxy(tlsProxy.get().getHost(), tlsProxy.get().getPort());
-            } catch (IOException e) {
-                logger.warn("Failed to set Signal TLS proxy", e);
-            }
-            return;
-        }
-        final var proxy = Utils.getHttpsProxy();
-        if (proxy.address() instanceof InetSocketAddress addr) {
-            switch (proxy.type()) {
-                case Proxy.Type.DIRECT -> {
-                }
-                case Proxy.Type.HTTP -> {
-                    try {
-                        libSignalNetwork.setProxy("http", addr.getHostName(), addr.getPort(), null, null);
-                    } catch (IOException e) {
-                        logger.warn("Failed to set http proxy", e);
-                    }
-                }
-                case Proxy.Type.SOCKS -> {
-                    try {
-                        libSignalNetwork.setProxy("socks", addr.getHostName(), addr.getPort(), null, null);
-                    } catch (IOException e) {
-                        logger.warn("Failed to set socks proxy", e);
-                    }
-                }
-            }
-        }
     }
 
     public SignalServiceAccountManager getAccountManager() {

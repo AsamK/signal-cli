@@ -72,8 +72,8 @@ public class ServiceConfig {
         final var interceptors = List.of(userAgentInterceptor);
 
         return switch (serviceEnvironment) {
-            case LIVE -> LiveConfig.getServiceEnvironmentConfig(interceptors, tlsProxy);
-            case STAGING -> StagingConfig.getServiceEnvironmentConfig(interceptors, tlsProxy);
+            case LIVE -> LiveConfig.getServiceEnvironmentConfig(interceptors, userAgent, tlsProxy);
+            case STAGING -> StagingConfig.getServiceEnvironmentConfig(interceptors, userAgent, tlsProxy);
         };
     }
 

@@ -87,10 +87,11 @@ class StagingConfig {
 
     static ServiceEnvironmentConfig getServiceEnvironmentConfig(
             List<Interceptor> interceptors,
+            String userAgent,
             Optional<SignalProxy> proxy
     ) {
         return new ServiceEnvironmentConfig(STAGING,
-                LIBSIGNAL_NET_ENV,
+                new LibSignalNetwork(LIBSIGNAL_NET_ENV, userAgent, proxy),
                 createDefaultServiceConfiguration(interceptors, proxy),
                 getUnidentifiedSenderTrustRoots(),
                 CDSI_MRENCLAVE,
