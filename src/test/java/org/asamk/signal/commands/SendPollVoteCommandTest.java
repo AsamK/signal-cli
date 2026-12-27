@@ -4,7 +4,6 @@ import net.sourceforge.argparse4j.ArgumentParsers;
 import net.sourceforge.argparse4j.DefaultSettings;
 import net.sourceforge.argparse4j.inf.ArgumentParserException;
 
-import org.asamk.signal.commands.exceptions.UserErrorException;
 import org.asamk.signal.manager.Manager;
 import org.asamk.signal.manager.api.SendMessageResults;
 import org.asamk.signal.output.JsonWriter;
@@ -63,9 +62,9 @@ class SendPollVoteCommandTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"option", "options"})
-    void jsonRpcRejectsExplicitNullInsteadOfWithdrawing(final String key) {
-        assertThrows(UserErrorException.class, () -> jsonRpc(Collections.singletonMap(key, null)));
-        assertTrue(votes.isEmpty());
+    void jsonRpcTreatsExplicitNullLikeAnEmptySelection(final String key) throws Exception {
+        jsonRpc(Collections.singletonMap(key, null));
+        assertEquals(List.of(List.of()), votes);
     }
 
     @ParameterizedTest

@@ -82,10 +82,6 @@ public class SendPollVoteCommand implements JsonRpcLocalCommand {
         final var pollAuthorString = ns.getString("poll-author");
         final var pollAuthor = CommandUtil.getSingleRecipientIdentifier(pollAuthorString, selfNumber);
         final var options = ns.<Integer>getList("option");
-        if (options == null && ns instanceof JsonRpcNamespace rpc
-                && (rpc.getAttrs().containsKey("option") || rpc.getAttrs().containsKey("options"))) {
-            throw new UserErrorException("Poll options must not be null");
-        }
         final var voteCount = ns.getInt("vote-count");
 
         try {
