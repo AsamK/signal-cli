@@ -64,5 +64,5 @@ public class ListDevicesCommand implements JsonRpcLocalCommand {
         }
     }
 
-    private record JsonDevice(long id, String name, long createdTimestamp, long lastSeenTimestamp, bool isThisDevice) {}
+    private record JsonDevice(long id, String name, long createdTimestamp, long lastSeenTimestamp, boolean isThisDevice) {}
 }
