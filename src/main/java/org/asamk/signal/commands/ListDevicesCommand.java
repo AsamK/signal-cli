@@ -57,12 +57,12 @@ public class ListDevicesCommand implements JsonRpcLocalCommand {
             }
             case JsonWriter writer -> {
                 final var jsonDevices = devices.stream()
-                        .map(d -> new JsonDevice(d.id(), d.name(), d.created(), d.lastSeen()))
+                        .map(d -> new JsonDevice(d.id(), d.name(), d.created(), d.lastSeen(), d.isThisDevice()))
                         .toList();
                 writer.write(jsonDevices);
             }
         }
     }
 
-    private record JsonDevice(long id, String name, long createdTimestamp, long lastSeenTimestamp) {}
+    private record JsonDevice(long id, String name, long createdTimestamp, long lastSeenTimestamp, bool isThisDevice) {}
 }
