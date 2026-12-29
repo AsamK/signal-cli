@@ -47,6 +47,8 @@ import org.whispersystems.signalservice.api.push.SignalServiceAddress;
 import org.whispersystems.signalservice.internal.push.exceptions.NotInGroupException;
 
 import java.io.IOException;
+import java.nio.ByteBuffer;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -579,6 +581,39 @@ class GroupV2Helper {
             case EVERY_MEMBER -> AccessControl.AccessRequired.MEMBER;
             case ONLY_ADMINS -> AccessControl.AccessRequired.ADMINISTRATOR;
         };
+    }
+
+    byte[] getExternalGroupCredentialToken(final GroupMasterKey groupMasterKey) throws IOException {
+        final var groupSecretParams = GroupSecretParams.deriveFromMasterKey(groupMasterKey);
+        final var credential = dependencies.getGroupsV2Api()
+                .getExternalGroupCredential(getGroupAuthForToday(groupSecretParams));
+        if (credential == null || credential.token == null || credential.token.isEmpty()) {
+            throw new IOException("Server returned an empty external group credential");
+        }
+        return credential.token.getBytes(StandardCharsets.UTF_8);
+    }
+
+    List<Pair<byte[], byte[]>> getGroupCallMembers(final GroupInfoV2 groupInfoV2) {
+        final var decryptedGroup = groupInfoV2.getGroup();
+        if (decryptedGroup == null) {
+            return List.of();
+        }
+        final var groupOperations = getGroupOperations(groupInfoV2);
+        final var result = new ArrayList<Pair<byte[], byte[]>>(decryptedGroup.members.size());
+        for (var member : decryptedGroup.members) {
+            final var aci = ServiceId.ACI.parseOrThrow(member.aciBytes);
+            final var uuidBytes = uuidToBytes(aci.getRawUuid());
+            final var memberIdBytes = groupOperations.encryptServiceId(aci).toByteArray();
+            result.add(new Pair<>(uuidBytes, memberIdBytes));
+        }
+        return result;
+    }
+
+    static byte[] uuidToBytes(final UUID uuid) {
+        return ByteBuffer.allocate(16)
+                .putLong(uuid.getMostSignificantBits())
+                .putLong(uuid.getLeastSignificantBits())
+                .array();
     }
 
     private GroupsV2Operations.GroupOperations getGroupOperations(final GroupInfoV2 groupInfoV2) {

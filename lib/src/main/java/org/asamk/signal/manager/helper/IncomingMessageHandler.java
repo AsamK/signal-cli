@@ -429,7 +429,7 @@ public final class IncomingMessageHandler {
         }
 
         if (content.getCallMessage().isPresent()) {
-            handleCallMessage(content.getCallMessage().get(), sender, senderDeviceId);
+            handleCallMessage(content.getCallMessage().get(), sender, senderDeviceId, envelope.getTimestamp());
         }
 
         return new Pair<>(actions, longTexts);
@@ -438,7 +438,8 @@ public final class IncomingMessageHandler {
     private void handleCallMessage(
             final SignalServiceCallMessage callMessage,
             final RecipientId sender,
-            final int deviceId
+            final int deviceId,
+            final long timestamp
     ) {
         var callManager = context.getCallManager();
         if (callMessage.getDestinationDeviceId().isPresent()
@@ -474,6 +475,12 @@ public final class IncomingMessageHandler {
         });
 
         callMessage.getBusyMessage().ifPresent(busy -> callManager.handleIncomingBusy(busy.getId()));
+
+        callMessage.getOpaqueMessage()
+                .ifPresent(opaque -> callManager.handleIncomingOpaqueCallMessage(sender,
+                        deviceId,
+                        opaque.getOpaque(),
+                        timestamp));
     }
 
     private boolean handlePniSignatureMessage(

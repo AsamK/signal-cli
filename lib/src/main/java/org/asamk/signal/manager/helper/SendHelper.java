@@ -333,6 +333,17 @@ public class SendHelper {
         return result;
     }
 
+    public List<SendMessageResult> sendGroupCallMessage(
+            final SignalServiceCallMessage callMessage,
+            final java.util.Collection<RecipientId> recipientIds
+    ) {
+        final var results = new java.util.ArrayList<SendMessageResult>(recipientIds.size());
+        for (final var recipientId : recipientIds) {
+            results.add(sendCallMessage(callMessage, recipientId));
+        }
+        return results;
+    }
+
     /**
      * Send a story message (file attachment) to "My Story".
      */

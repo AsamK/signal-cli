@@ -3,6 +3,8 @@ package org.asamk.signal.manager.helper;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 import org.asamk.signal.manager.api.CallInfo;
+import org.asamk.signal.manager.api.GroupId;
+import org.asamk.signal.manager.api.Pair;
 import org.asamk.signal.manager.storage.SignalAccount;
 import org.asamk.signal.manager.storage.recipients.TestRecipientId;
 import org.asamk.signal.manager.util.Utils;
@@ -18,6 +20,9 @@ import java.math.BigInteger;
 import java.nio.channels.FileChannel;
 import java.nio.channels.FileLock;
 import java.nio.file.Path;
+import java.util.Base64;
+import java.util.List;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -386,6 +391,77 @@ class CallManagerTest {
         assertEquals(CallInfo.State.RINGING_INCOMING, info.state());
         assertEquals(null, info.inputDeviceName());
         assertEquals(null, info.outputDeviceName());
+    }
+
+    // ========================================================================
+    // Group call helper & JSON serialization tests
+    // ========================================================================
+
+    @Test
+    void uuidBytesRoundTrip() {
+        var uuid = UUID.fromString("70fa93a6-a3ab-4e0e-ab20-ffb404d6c66a");
+        var bytes = GroupV2Helper.uuidToBytes(uuid);
+        assertEquals(16, bytes.length);
+        assertEquals(uuid, CallManager.bytesToUuid(bytes));
+    }
+
+    @Test
+    void buildJoinGroupMessage_serializesExpectedFields() throws Exception {
+        var groupId = new byte[]{1, 2, 3};
+        var selfUuid = new byte[]{4, 5, 6};
+        var memberUuid = new byte[]{7, 8, 9};
+        var memberId = new byte[]{10, 11, 12};
+
+        var json = OBJECT_MAPPER.readTree(CallManager.buildJoinGroupMessage(groupId,
+                CallManager.DEFAULT_SFU_URL,
+                selfUuid,
+                List.of(new Pair<>(memberUuid, memberId))));
+
+        assertEquals("joinGroup", json.get("type").asText());
+        assertArrayEquals(groupId, Base64.getDecoder().decode(json.get("groupId").asText()));
+        assertEquals(CallManager.DEFAULT_SFU_URL, json.get("sfuUrl").asText());
+        assertArrayEquals(selfUuid, Base64.getDecoder().decode(json.get("selfUuid").asText()));
+        assertEquals(1, json.get("members").size());
+        assertArrayEquals(memberUuid, Base64.getDecoder().decode(json.get("members").get(0).get("uuid").asText()));
+        assertArrayEquals(memberId, Base64.getDecoder().decode(json.get("members").get(0).get("memberId").asText()));
+    }
+
+    @Test
+    void buildRingAndProofAndMembersMessages() throws Exception {
+        var ringAll = OBJECT_MAPPER.readTree(CallManager.buildRingMessage(null));
+        assertEquals("ring", ringAll.get("type").asText());
+        assertTrue(!ringAll.has("recipientUuid"));
+
+        var target = new byte[]{1, 2, 3, 4};
+        var ringOne = OBJECT_MAPPER.readTree(CallManager.buildRingMessage(target));
+        assertArrayEquals(target, Base64.getDecoder().decode(ringOne.get("recipientUuid").asText()));
+
+        var proof = OBJECT_MAPPER.readTree(CallManager.buildMembershipProofMessage(new byte[]{9, 8}));
+        assertEquals("membershipProof", proof.get("type").asText());
+        assertArrayEquals(new byte[]{9, 8}, Base64.getDecoder().decode(proof.get("proof").asText()));
+
+        var members = OBJECT_MAPPER.readTree(CallManager.buildGroupMembersMessage(List.of(new Pair<>(new byte[]{1},
+                new byte[]{2}))));
+        assertEquals("groupMembers", members.get("type").asText());
+        assertEquals(1, members.get("members").size());
+
+        var recv = OBJECT_MAPPER.readTree(CallManager.buildReceivedCallMessage(new byte[]{5}, 2, new byte[]{6}, 42L));
+        assertEquals("receivedCallMessage", recv.get("type").asText());
+        assertEquals(2, recv.get("senderDeviceId").asInt());
+        assertEquals(42L, recv.get("age").asLong());
+    }
+
+    @Test
+    void callState_toCallInfoForGroupCallAllowsNullRecipient() {
+        var groupId = GroupId.unknownVersion(new byte[32]);
+        var state = new CallManager.CallState(77L, CallInfo.State.CONNECTING, null, null, true, groupId, null);
+
+        var info = state.toCallInfo(recipientAddressResolver);
+
+        assertEquals(77L, info.callId());
+        assertEquals(null, info.recipient());
+        assertEquals(groupId, info.groupId());
+        assertTrue(info.isOutgoing());
     }
 
     // ========================================================================
