@@ -198,7 +198,10 @@ public class AccountRecordProcessor extends DefaultStorageRecordProcessor<Signal
         account.getConfigurationStore().setPhoneNumberUnlisted(connection, accountProto.unlistedPhoneNumber);
 
         account.setUsername(!accountProto.username.isEmpty() ? accountProto.username : null, connection);
-        if (accountProto.usernameLink != null) {
+        if (accountProto.username.isEmpty()) {
+            // Without a username there is no link either
+            account.setUsernameLink(null);
+        } else if (accountProto.usernameLink != null) {
             final var usernameLink = accountProto.usernameLink;
             final var serverId = UuidUtil.INSTANCE.parseOrNull(usernameLink.serverId.toByteArray());
             if (serverId != null) {
