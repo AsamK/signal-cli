@@ -334,6 +334,9 @@ public class SignalAccount implements Closeable {
             final MediaRootBackupKey mediaRootBackupKey
     ) {
         this.deviceId = 0;
+        // May be outdated if this device was linked before, the storage sync sets the current ones
+        this.username = null;
+        this.usernameLink = null;
         this.number = number;
         this.aciAccountData.setServiceId(aci);
         this.pniAccountData.setServiceId(pni);

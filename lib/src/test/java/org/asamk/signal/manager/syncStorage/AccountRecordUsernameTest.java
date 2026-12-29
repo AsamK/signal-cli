@@ -134,6 +134,43 @@ class AccountRecordUsernameTest {
     }
 
     @Test
+    void usernameLinkIsRemovedWhenUsernameIsDeletedOnOtherDevice() throws Exception {
+        try (final var account = createAccount()) {
+            account.setUsernameAndLink("alice.42", new UsernameLinkComponents(new byte[32], UUID.randomUUID()));
+
+            processRemoteRecord(account, new AccountRecord.Builder().build());
+
+            assertNull(account.getUsernameLink());
+            assertNull(getLocalAccountRecord(account).getProto().usernameLink);
+        }
+    }
+
+    @Test
+    void relinkingRemovesUsernameAndLink() throws Exception {
+        try (final var account = createAccount()) {
+            account.setUsernameAndLink("alice.42", new UsernameLinkComponents(new byte[32], UUID.randomUUID()));
+
+            account.setProvisioningData(account.getNumber(),
+                    account.getAci(),
+                    account.getPni(),
+                    "password",
+                    new byte[]{1},
+                    account.getAciIdentityKeyPair(),
+                    account.getPniIdentityKeyPair(),
+                    account.getProfileKey(),
+                    null,
+                    null,
+                    null);
+
+            assertNull(account.getUsername());
+            assertNull(account.getUsernameLink());
+            final var local = getLocalAccountRecord(account).getProto();
+            assertEquals("", local.username);
+            assertNull(local.usernameLink);
+        }
+    }
+
+    @Test
     void usernameLinkIsKeptWhenMissingInRemoteRecord() throws Exception {
         try (final var account = createAccount()) {
             account.setUsernameAndLink("alice.42", null);
