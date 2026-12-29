@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- Include "delete for me" sync messages in `receive` output
+
 ### Fixed
 
 - Fix deleted username and username link being restored by the storage sync (Thanks @codeiou)

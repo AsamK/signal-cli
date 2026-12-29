@@ -24,7 +24,8 @@ record JsonSyncMessage(
         @JsonInclude(JsonInclude.Include.NON_NULL) List<String> blockedNumbers,
         @JsonInclude(JsonInclude.Include.NON_NULL) List<String> blockedGroupIds,
         @JsonInclude(JsonInclude.Include.NON_NULL) List<JsonSyncReadMessage> readMessages,
-        @JsonInclude(JsonInclude.Include.NON_NULL) JsonSyncMessageType type
+        @JsonInclude(JsonInclude.Include.NON_NULL) JsonSyncMessageType type,
+        @JsonInclude(JsonInclude.Include.NON_NULL) JsonSyncDeleteForMe deleteForMe
 ) {
 
     static JsonSyncMessage from(MessageEnvelope.Sync syncMessage, Manager m) {
@@ -62,6 +63,13 @@ record JsonSyncMessage(
         } else {
             type = null;
         }
-        return new JsonSyncMessage(sentMessage, sentStoryMessage, blockedNumbers, blockedGroupIds, readMessages, type);
+        final var deleteForMe = syncMessage.deleteForMe().map(JsonSyncDeleteForMe::from).orElse(null);
+        return new JsonSyncMessage(sentMessage,
+                sentStoryMessage,
+                blockedNumbers,
+                blockedGroupIds,
+                readMessages,
+                type,
+                deleteForMe);
     }
 }
