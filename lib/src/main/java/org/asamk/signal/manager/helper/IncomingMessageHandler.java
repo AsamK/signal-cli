@@ -70,6 +70,7 @@ import org.whispersystems.signalservice.api.messages.multidevice.StickerPackOper
 import org.whispersystems.signalservice.api.push.ServiceIdType;
 import org.whispersystems.signalservice.api.push.SignalServiceAddress;
 import org.whispersystems.signalservice.internal.push.Envelope;
+import org.whispersystems.signalservice.internal.push.SyncMessage;
 import org.whispersystems.signalservice.internal.push.UnsupportedDataMessageException;
 
 import java.io.IOException;
@@ -107,6 +108,7 @@ public final class IncomingMessageHandler {
         }
 
         SignalServiceContent content = null;
+        SyncMessage.DeleteForMe deleteForMe = null;
         if (!envelope.isReceipt()) {
             account.getIdentityKeyStore().setRetryingDecryption(true);
             try {
@@ -118,6 +120,7 @@ public final class IncomingMessageHandler {
                 if (content == null) {
                     return new Pair<>(List.of(), null);
                 }
+                deleteForMe = getDeleteForMe(cipherResult);
             } catch (ProtocolUntrustedIdentityException e) {
                 final var recipientId = account.getRecipientResolver().resolveRecipient(e.getSender());
                 final var exception = new UntrustedIdentityException(account.getRecipientAddressResolver()
@@ -130,7 +133,7 @@ public final class IncomingMessageHandler {
                 account.getIdentityKeyStore().setRetryingDecryption(false);
             }
         }
-        actions.addAll(checkAndHandleMessage(envelope, content, receiveConfig, handler, null));
+        actions.addAll(checkAndHandleMessage(envelope, content, deleteForMe, receiveConfig, handler, null));
         return new Pair<>(actions, null);
     }
 
@@ -144,6 +147,7 @@ public final class IncomingMessageHandler {
             actions.add(RefreshPreKeysAction.create());
         }
         SignalServiceContent content = null;
+        SyncMessage.DeleteForMe deleteForMe = null;
         Exception exception = null;
         if (envelope.getSourceServiceId() != null) {
             // Store uuid if we don't have it already
@@ -171,6 +175,7 @@ public final class IncomingMessageHandler {
                 if (content == null) {
                     return new Pair<>(List.of(), null);
                 }
+                deleteForMe = getDeleteForMe(cipherResult);
             } catch (ProtocolUntrustedIdentityException e) {
                 final var recipientId = account.getRecipientResolver().resolveRecipient(e.getSender());
                 actions.add(new RetrieveProfileAction(recipientId));
@@ -217,7 +222,7 @@ public final class IncomingMessageHandler {
             }
         }
 
-        actions.addAll(checkAndHandleMessage(envelope, content, receiveConfig, handler, exception));
+        actions.addAll(checkAndHandleMessage(envelope, content, deleteForMe, receiveConfig, handler, exception));
         return new Pair<>(actions, exception);
     }
 
@@ -252,9 +257,18 @@ public final class IncomingMessageHandler {
                 serverDeliveredTimestamp);
     }
 
+    /**
+     * SignalServiceSyncMessage doesn't contain the delete for me message, so it's taken from the validated proto.
+     */
+    private static SyncMessage.DeleteForMe getDeleteForMe(final SignalServiceCipherResult cipherResult) {
+        final var syncMessage = cipherResult.getContent().syncMessage;
+        return syncMessage == null ? null : syncMessage.deleteForMe;
+    }
+
     private List<HandleAction> checkAndHandleMessage(
             final SignalServiceEnvelope envelope,
             final SignalServiceContent content,
+            final SyncMessage.DeleteForMe deleteForMe,
             final ReceiveConfig receiveConfig,
             final Manager.ReceiveMessageHandler handler,
             final Exception exception
@@ -312,6 +326,7 @@ public final class IncomingMessageHandler {
             }
             handler.handleMessage(MessageEnvelope.from(envelope,
                     content,
+                    deleteForMe,
                     longTexts,
                     account.getRecipientResolver(),
                     account.getRecipientAddressResolver(),

@@ -3650,6 +3650,30 @@
       "allDeclaredConstructors": true
     },
     {
+      "type": "org.asamk.signal.json.JsonSyncDeleteForMe",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "org.asamk.signal.json.JsonSyncDeleteForMe$Conversation",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "org.asamk.signal.json.JsonSyncDeleteForMe$Message",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "org.asamk.signal.json.JsonSyncDeleteForMe$Messages",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
       "type": "org.asamk.signal.json.JsonSyncMessage",
       "allDeclaredFields": true,
       "allDeclaredMethods": true,

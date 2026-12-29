@@ -2,8 +2,10 @@ package org.asamk.signal.manager.api;
 
 import org.asamk.signal.manager.groups.GroupUtils;
 import org.asamk.signal.manager.helper.RecipientAddressResolver;
+import org.asamk.signal.manager.storage.recipients.RecipientId;
 import org.asamk.signal.manager.storage.recipients.RecipientResolver;
 import org.asamk.signal.manager.util.MimeUtils;
+import org.signal.core.models.ServiceId;
 import org.signal.libsignal.metadata.ProtocolException;
 import org.whispersystems.signalservice.api.messages.SignalServiceAttachment;
 import org.whispersystems.signalservice.api.messages.SignalServiceAttachmentPointer;
@@ -33,6 +35,9 @@ import org.whispersystems.signalservice.api.messages.multidevice.SentTranscriptM
 import org.whispersystems.signalservice.api.messages.multidevice.SignalServiceSyncMessage;
 import org.whispersystems.signalservice.api.messages.multidevice.ViewOnceOpenMessage;
 import org.whispersystems.signalservice.api.messages.multidevice.ViewedMessage;
+import org.whispersystems.signalservice.internal.push.AddressableMessage;
+import org.whispersystems.signalservice.internal.push.ConversationIdentifier;
+import org.whispersystems.signalservice.internal.push.SyncMessage;
 
 import java.io.File;
 import java.io.IOException;
@@ -41,6 +46,9 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
+
+import okio.ByteString;
 
 public record MessageEnvelope(
         Optional<RecipientAddress> sourceAddress,
@@ -660,11 +668,13 @@ public record MessageEnvelope(
             Optional<ViewOnceOpen> viewOnceOpen,
             Optional<Contacts> contacts,
             Optional<Groups> groups,
-            Optional<MessageRequestResponse> messageRequestResponse
+            Optional<MessageRequestResponse> messageRequestResponse,
+            Optional<DeleteForMe> deleteForMe
     ) {
 
         public static Sync from(
                 final SignalServiceSyncMessage syncMessage,
+                final SyncMessage.DeleteForMe deleteForMe,
                 Map<String, String> longTexts,
                 RecipientResolver recipientResolver,
                 RecipientAddressResolver addressResolver,
@@ -685,7 +695,10 @@ public record MessageEnvelope(
                     syncMessage.getContacts().map(Contacts::from),
                     syncMessage.getGroups().map(Groups::from),
                     syncMessage.getMessageRequestResponse()
-                            .map(m -> MessageRequestResponse.from(m, recipientResolver, addressResolver)));
+                            .map(m -> MessageRequestResponse.from(m, recipientResolver, addressResolver)),
+                    Optional.ofNullable(deleteForMe)
+                            .map(d -> DeleteForMe.from(d, recipientResolver, addressResolver))
+                            .filter(d -> !d.messages().isEmpty() || !d.conversations().isEmpty()));
         }
 
         public record Sent(
@@ -835,6 +848,133 @@ public record MessageEnvelope(
                         case SPAM -> SPAM;
                         case BLOCK_AND_SPAM -> BLOCK_AND_SPAM;
                     };
+                }
+            }
+        }
+
+        /**
+         * Messages and conversations that were deleted on another device of this account, only for the account itself.
+         */
+        public record DeleteForMe(List<Messages> messages, List<Conversation> conversations) {
+
+            static DeleteForMe from(
+                    SyncMessage.DeleteForMe deleteForMe,
+                    RecipientResolver recipientResolver,
+                    RecipientAddressResolver addressResolver
+            ) {
+                final var conversations = Stream.concat(deleteForMe.conversationDeletes.stream()
+                                .map(d -> Conversation.from(d.conversation,
+                                        Boolean.TRUE.equals(d.isFullDelete),
+                                        d.mostRecentMessages,
+                                        recipientResolver,
+                                        addressResolver)),
+                        deleteForMe.localOnlyConversationDeletes.stream()
+                                .map(d -> Conversation.from(d.conversation,
+                                        true,
+                                        List.of(),
+                                        recipientResolver,
+                                        addressResolver)));
+                return new DeleteForMe(deleteForMe.messageDeletes.stream()
+                        .map(d -> Messages.from(d, recipientResolver, addressResolver))
+                        .toList(),
+                        conversations.filter(c -> c.groupId().isPresent() || c.person().isPresent()).toList());
+            }
+
+            private static Optional<GroupId> getGroupId(ConversationIdentifier conversation) {
+                return Optional.ofNullable(conversation)
+                        .map(c -> c.threadGroupId)
+                        .filter(id -> id.size() == 16 || id.size() == 32)
+                        .map(id -> GroupId.unknownVersion(id.toByteArray()));
+            }
+
+            private static Optional<RecipientAddress> getPerson(
+                    ConversationIdentifier conversation,
+                    RecipientResolver recipientResolver,
+                    RecipientAddressResolver addressResolver
+            ) {
+                return Optional.ofNullable(conversation)
+                        .flatMap(c -> getAddress(c.threadServiceId,
+                                c.threadServiceIdBinary,
+                                c.threadE164,
+                                recipientResolver,
+                                addressResolver));
+            }
+
+            private static Optional<RecipientAddress> getAddress(
+                    String serviceIdString,
+                    ByteString serviceIdBinary,
+                    String number,
+                    RecipientResolver recipientResolver,
+                    RecipientAddressResolver addressResolver
+            ) {
+                final var serviceId = ServiceId.parseOrNull(serviceIdString, serviceIdBinary);
+                final RecipientId recipientId;
+                if (serviceId != null && !serviceId.isUnknown()) {
+                    recipientId = recipientResolver.resolveRecipient(serviceId);
+                } else if (number != null && !number.isEmpty()) {
+                    recipientId = recipientResolver.resolveRecipient(number);
+                } else {
+                    return Optional.empty();
+                }
+                return Optional.of(addressResolver.resolveRecipientAddress(recipientId).toApiRecipientAddress());
+            }
+
+            public record Message(RecipientAddress author, long timestamp) {
+
+                static List<Message> from(
+                        List<AddressableMessage> messages,
+                        RecipientResolver recipientResolver,
+                        RecipientAddressResolver addressResolver
+                ) {
+                    return messages.stream()
+                            .filter(m -> m.sentTimestamp != null)
+                            .flatMap(m -> getAddress(m.authorServiceId,
+                                    m.authorServiceIdBinary,
+                                    m.authorE164,
+                                    recipientResolver,
+                                    addressResolver).map(author -> new Message(author, m.sentTimestamp)).stream())
+                            .toList();
+                }
+            }
+
+            public record Messages(
+                    Optional<GroupId> groupId, Optional<RecipientAddress> person, List<Message> messages
+            ) {
+
+                static Messages from(
+                        SyncMessage.DeleteForMe.MessageDeletes messageDeletes,
+                        RecipientResolver recipientResolver,
+                        RecipientAddressResolver addressResolver
+                ) {
+                    return new Messages(getGroupId(messageDeletes.conversation),
+                            getPerson(messageDeletes.conversation, recipientResolver, addressResolver),
+                            Message.from(messageDeletes.messages, recipientResolver, addressResolver));
+                }
+            }
+
+            /**
+             * @param isFullDelete       Whether the conversation itself was deleted, too.
+             * @param mostRecentMessages Everything up to these messages was deleted. Empty, if the other device had no
+             *                           messages in the conversation.
+             */
+            public record Conversation(
+                    Optional<GroupId> groupId,
+                    Optional<RecipientAddress> person,
+                    boolean isFullDelete,
+                    List<Message> mostRecentMessages
+            ) {
+
+                static Conversation from(
+                        ConversationIdentifier conversation,
+                        boolean isFullDelete,
+                        List<AddressableMessage> mostRecentMessages,
+                        RecipientResolver recipientResolver,
+                        RecipientAddressResolver addressResolver
+                ) {
+                    return new Conversation(getGroupId(conversation),
+                            getPerson(conversation, recipientResolver, addressResolver),
+                            isFullDelete,
+                            Message.from(mostRecentMessages, recipientResolver, addressResolver));
                 }
             }
         }
@@ -1028,6 +1168,7 @@ public record MessageEnvelope(
     public static MessageEnvelope from(
             SignalServiceEnvelope envelope,
             SignalServiceContent content,
+            SyncMessage.DeleteForMe deleteForMe,
             Map<String, String> longTexts,
             RecipientResolver recipientResolver,
             RecipientAddressResolver addressResolver,
@@ -1067,7 +1208,7 @@ public record MessageEnvelope(
             edit = content.getEditMessage()
                     .map(s -> Edit.from(s, longTexts, recipientResolver, addressResolver, fileProvider));
             sync = content.getSyncMessage()
-                    .map(s -> Sync.from(s, longTexts, recipientResolver, addressResolver, fileProvider));
+                    .map(s -> Sync.from(s, deleteForMe, longTexts, recipientResolver, addressResolver, fileProvider));
             call = content.getCallMessage().map(Call::from);
             story = content.getStoryMessage().map(s -> Story.from(s, fileProvider));
         } else {

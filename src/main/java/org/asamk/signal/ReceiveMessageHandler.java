@@ -13,6 +13,8 @@ import org.asamk.signal.util.Hex;
 import org.slf4j.helpers.MessageFormatter;
 
 import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 import static org.asamk.signal.manager.util.Utils.callIdUnsigned;
@@ -421,6 +423,50 @@ public class ReceiveMessageHandler implements Manager.ReceiveMessageHandler {
             if (requestResponseMessage.person().isPresent()) {
                 writer.indentedWriter().println("For Person: {}", formatContact(requestResponseMessage.person().get()));
             }
+        }
+        if (syncMessage.deleteForMe().isPresent()) {
+            final var deleteForMe = syncMessage.deleteForMe().get();
+            writer.println("Received sync delete for me message:");
+            for (var messages : deleteForMe.messages()) {
+                writer.println("Deleted messages:");
+                printConversation(writer.indentedWriter(), messages.groupId(), messages.person());
+                printDeletedMessages(writer.indentedWriter(), messages.messages());
+            }
+            for (var conversation : deleteForMe.conversations()) {
+                writer.println(conversation.isFullDelete()
+                        ? "Deleted conversation:"
+                        : "Deleted older messages in conversation:");
+                printConversation(writer.indentedWriter(), conversation.groupId(), conversation.person());
+                if (!conversation.mostRecentMessages().isEmpty()) {
+                    writer.indentedWriter().println("Most recent messages:");
+                    printDeletedMessages(writer.indentedWriter(), conversation.mostRecentMessages());
+                }
+            }
+        }
+    }
+
+    private void printConversation(
+            final PlainTextWriter writer,
+            final Optional<GroupId> groupId,
+            final Optional<RecipientAddress> person
+    ) {
+        if (groupId.isPresent()) {
+            writer.println("For group:");
+            printGroupInfo(writer.indentedWriter(), groupId.get());
+        }
+        if (person.isPresent()) {
+            writer.println("For Person: {}", formatContact(person.get()));
+        }
+    }
+
+    private void printDeletedMessages(
+            final PlainTextWriter writer,
+            final List<MessageEnvelope.Sync.DeleteForMe.Message> messages
+    ) {
+        for (var message : messages) {
+            writer.println("- From: {} Message timestamp: {}",
+                    formatContact(message.author()),
+                    DateUtils.formatTimestamp(message.timestamp()));
         }
     }
 
