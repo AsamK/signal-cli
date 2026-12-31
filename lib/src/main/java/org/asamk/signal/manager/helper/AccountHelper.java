@@ -19,6 +19,7 @@ import org.signal.core.models.ServiceId.ACI;
 import org.signal.core.models.ServiceId.PNI;
 import org.signal.core.util.Base64;
 import org.signal.core.util.crypto.DeviceNameCipher;
+import org.signal.libsignal.net.RequestResult;
 import org.signal.libsignal.net.UsernameNotAvailableException;
 import org.signal.libsignal.protocol.IdentityKeyPair;
 import org.signal.libsignal.protocol.InvalidKeyException;
@@ -30,8 +31,10 @@ import org.signal.libsignal.protocol.util.KeyHelper;
 import org.signal.libsignal.usernames.BaseUsernameException;
 import org.signal.libsignal.usernames.Username;
 import org.signal.libsignal.usernames.UsernameHash;
+import org.signal.network.NetworkResult;
 import org.signal.network.api.AccountApiV2.SetAccountAttributesError;
 import org.signal.network.exceptions.NonSuccessfulResponseCodeException;
+import org.signal.network.rest.RestStatusCodeError;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.whispersystems.signalservice.api.account.ChangePhoneNumberRequest;
@@ -587,8 +590,12 @@ public class AccountHelper {
         logger.debug("[deleteUsername] Successfully deleted the username.");
     }
 
-    public void setDeviceName(String deviceName) {
+    public void setDeviceName(String deviceName) throws IOException {
         final var encryptedDeviceName = getEncryptedDeviceName(deviceName);
+        if (!account.isPrimaryDevice()) {
+            handleResponseExceptionSuspend(cont -> dependencies.getLinkDeviceApi()
+                    .setDeviceName(encryptedDeviceName, account.getDeviceId(), cont));
+        }
         account.setEncryptedDeviceName(Base64.encodeWithoutPadding(encryptedDeviceName));
     }
 
@@ -614,7 +621,20 @@ public class AccountHelper {
         }
     }
 
+    public void setPhoneNumberDiscoverability(final boolean discoverable) throws IOException {
+        if (!account.isPrimaryDevice()) {
+            handleResponseException(dependencies.getAccountApi().setPhoneNumberDiscoverability(discoverable));
+        }
+        account.getConfigurationStore().setPhoneNumberUnlisted(!discoverable);
+    }
+
     public void updateAccountAttributes() throws IOException {
+        if (!account.isPrimaryDevice()) {
+            // The other attributes belong to the whole account and are managed by the primary device.
+            // Sending them from here would e.g. remove its registration lock.
+            updateDeviceCapabilities();
+            return;
+        }
         if (account.getNumber() != null) {
             handleResponseException(dependencies.getAccountApi()
                     .setAccountAttributes(account.getAccountAttributes(null)));
@@ -629,6 +649,19 @@ public class AccountHelper {
             }
             throw new IOException("Account attribute update rate limited; try again later");
         }
+    }
+
+    private void updateDeviceCapabilities() throws IOException {
+        final var result = dependencies.getAccountApi().setCapabilities(account.getAccountCapabilities());
+        if (result instanceof RequestResult.NonSuccess<?> e && e.getError() instanceof RestStatusCodeError error) {
+            final var code = error.getStatusCode();
+            handleResponseException(new NetworkResult.StatusCodeError<>(code,
+                    null,
+                    error.getBody(),
+                    error.getHeaders(),
+                    new NonSuccessfulResponseCodeException(code)));
+        }
+        handleResponseException(result);
     }
 
     public void addDevice(DeviceLinkUrl deviceLinkInfo) throws IOException, org.asamk.signal.manager.api.DeviceLimitExceededException {
