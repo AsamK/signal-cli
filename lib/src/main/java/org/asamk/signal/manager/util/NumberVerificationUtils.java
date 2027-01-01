@@ -43,6 +43,7 @@ public class NumberVerificationUtils {
         } catch (ChallengeRequiredException e) {
             if (captcha != null) {
                 sessionResponse = submitCaptcha(registrationApi, sessionId, captcha);
+                captcha = null; // Don't submit the same token again if the session still requires a captcha.
             } else {
                 throw new CaptchaRequiredException("Captcha Required");
             }
