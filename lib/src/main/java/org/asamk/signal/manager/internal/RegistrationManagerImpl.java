@@ -136,6 +136,12 @@ public class RegistrationManagerImpl implements RegistrationManager {
                     throw new IOException("Account is already registered");
                 }
 
+                if (!account.isPrimaryDevice()) {
+                    // Reactivating would send the account attributes, which a linked device must not do, and recovering
+                    // the account would replace the primary device.
+                    throw new IOException(
+                            "This is a linked device. To use it again, remove it on the primary device, if it's still listed there, and link it again. Use --reregister to make it the primary device instead");
+                }
                 if (account.getAci() != null && attemptReactivateAccount()) {
                     return;
                 }

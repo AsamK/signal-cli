@@ -9,9 +9,11 @@ import org.signal.libsignal.protocol.IdentityKey;
 import org.signal.libsignal.protocol.fingerprint.Fingerprint;
 import org.signal.libsignal.protocol.fingerprint.NumericFingerprintGenerator;
 import org.signal.network.NetworkResult;
+import org.signal.network.exceptions.NonSuccessfulResponseCodeException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.whispersystems.signalservice.api.NetworkResultUtil;
+import org.whispersystems.signalservice.api.push.exceptions.AuthorizationFailedException;
 import org.whispersystems.signalservice.api.util.StreamDetails;
 
 import java.io.ByteArrayInputStream;
@@ -194,6 +196,12 @@ public class Utils {
                 default -> throw new RuntimeException(cause);
             }
         } else if (result instanceof RequestResult.RetryableNetworkError e) {
+            // If the device was removed, already the connection is rejected, which is also reported as network error
+            if (e.getNetworkError() instanceof NonSuccessfulResponseCodeException ex && (
+                    ex.code == 401 || ex.code == 403
+            )) {
+                throw new AuthorizationFailedException(ex.code, "Authorization failed!");
+            }
             throw e.getNetworkError();
         } else if (result instanceof RequestResult.NonSuccess<?> e) {
             throw new BadRequestException(e.getError());

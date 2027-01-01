@@ -343,10 +343,13 @@ public class ManagerImpl implements Manager {
             context.getAccountHelper().setDeviceName(deviceName);
         }
         if (unrestrictedUnidentifiedSender != null) {
+            if (!account.isPrimaryDevice()) {
+                logger.warn("Only the primary device can change who may send unidentified sender messages.");
+            }
             account.setUnrestrictedUnidentifiedAccess(unrestrictedUnidentifiedSender);
         }
         if (discoverableByNumber != null) {
-            account.getConfigurationStore().setPhoneNumberUnlisted(!discoverableByNumber);
+            context.getAccountHelper().setPhoneNumberDiscoverability(discoverableByNumber);
         }
         if (numberSharing != null) {
             account.getConfigurationStore()

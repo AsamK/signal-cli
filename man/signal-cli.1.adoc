@@ -116,6 +116,8 @@ Use the verify command to complete SMS or voice verification.
 If the account is just deactivated, the register command will just reactivate account, without requiring an SMS verification.
 By default the unregister command just deactivates the account, in which case it can be reactivated without sms verification if the local data is still available.
 If the account was deleted (with --delete-account) it cannot be reactivated.
+A linked device cannot be reactivated, it needs to be removed on the primary device and linked again.
+Use *--reregister* to register it as the primary device instead.
 If normal recovery of an existing local account fails and its Account Key and Recovery Key are available locally, recovery using those credentials is attempted before SMS verification.
 
 *-v*, *--voice*::
@@ -129,7 +131,7 @@ For the staging environment, use: https://signalcaptchas.org/staging/registratio
 After solving the captcha, right-click on the "Open Signal" link and copy the link.
 
 *--reregister*::
-Register even if the local account is already registered.
+Register even if the local account is already registered or is a linked device.
 This option is required when using `--recovery-key` with an account that is still marked as registered locally.
 
 *--recovery-key* RECOVERY-KEY::
@@ -158,7 +160,7 @@ Only required if a PIN was set.
 
 Disable push support for this device, i.e. this device won't receive any more messages.
 If this is the primary device, other users can't send messages to this number anymore.
-Use "updateAccount" to undo this.
+Use "register" to undo this, which is only possible on the primary device.
 To remove a linked device, use "removeDevice" from the primary device.
 
 *--delete-account*::
