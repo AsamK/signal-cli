@@ -7,6 +7,7 @@ import org.asamk.signal.manager.helper.AccountFileUpdater;
 import org.asamk.signal.manager.helper.Context;
 import org.asamk.signal.manager.storage.SignalAccount;
 import org.asamk.signal.manager.util.KeyUtils;
+import org.bouncycastle.jce.provider.BouncyCastleProvider;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
@@ -16,6 +17,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.signal.core.models.AccountEntropyPool;
 import org.signal.core.models.ServiceId.ACI;
 import org.signal.core.models.ServiceId.PNI;
+import org.signal.network.config.SignalProxy;
 import org.signal.network.exceptions.NonSuccessfulResponseCodeException;
 import org.signal.network.websocket.WebSocketRequestMessage;
 import org.signal.network.websocket.WebsocketResponse;
@@ -30,8 +32,10 @@ import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
 import java.nio.file.Path;
+import java.security.Security;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CopyOnWriteArrayList;
 
@@ -134,7 +138,42 @@ class LinkedDeviceAttributesTest {
         }
     }
 
-    private void createManager(final int deviceId, final boolean hasNumber) throws Exception {
+    @Test
+    void removedLinkedDeviceIsRecognized() throws Exception {
+        createManager(2, true);
+        server.rejectConnection = true;
+
+        assertThrows(AuthorizationFailedException.class, () -> manager.checkAccountState());
+
+        assertFalse(account.isRegistered());
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {0, 2})
+    void registerRefusesALinkedDevice(final int deviceId) throws Exception {
+        if (Security.getProvider(BouncyCastleProvider.PROVIDER_NAME) == null) {
+            Security.addProvider(new BouncyCastleProvider());
+        }
+        createAccount(deviceId, true);
+        account.setRegistered(false);
+        // Nothing listens on this proxy, so this can't reach the server if it isn't refused
+        final var noConnection = ServiceConfig.getServiceEnvironmentConfig(ServiceEnvironment.STAGING,
+                "signal-cli-test",
+                Optional.of(new SignalProxy("127.0.0.1", 1)));
+        try (final var registrationManager = new RegistrationManagerImpl(account,
+                PathConfig.createDefault(directory.toFile()),
+                noConnection,
+                "signal-cli-test",
+                null,
+                null)) {
+            final var e = assertThrows(IOException.class, () -> registrationManager.register(false, null, false));
+
+            assertTrue(e.getMessage().contains("linked device"), e.getMessage());
+            assertFalse(account.isRegistered());
+        }
+    }
+
+    private void createAccount(final int deviceId, final boolean hasNumber) throws Exception {
         account = SignalAccount.createLinkedAccount(directory.toFile(),
                 "account-" + deviceId,
                 ServiceEnvironment.STAGING,
@@ -150,9 +189,17 @@ class LinkedDeviceAttributesTest {
                 AccountEntropyPool.Companion.generate(),
                 hasNumber ? null : new byte[32],
                 null);
+        if (deviceId == 0) {
+            // Linking was interrupted
+            return;
+        }
         account.finishLinking(deviceId,
                 KeyUtils.generatePreKeysForType(account.getAccountData(ServiceIdType.ACI)),
                 hasNumber ? KeyUtils.generatePreKeysForType(account.getAccountData(ServiceIdType.PNI)) : null);
+    }
+
+    private void createManager(final int deviceId, final boolean hasNumber) throws Exception {
+        createAccount(deviceId, hasNumber);
         manager = new ManagerImpl(account, PathConfig.createDefault(directory.toFile()), new AccountFileUpdater() {
             @Override
             public void updateAccountIdentifiers(final String number, final ACI aci) {
@@ -182,6 +229,7 @@ class LinkedDeviceAttributesTest {
         final List<String> requests = new CopyOnWriteArrayList<>();
         final List<String> bodies = new CopyOnWriteArrayList<>();
         volatile int status = 200;
+        volatile boolean rejectConnection;
 
         WebSocketConnection connection() {
             return (WebSocketConnection) Proxy.newProxyInstance(WebSocketConnection.class.getClassLoader(),
@@ -203,7 +251,9 @@ class LinkedDeviceAttributesTest {
                 return InvocationHandler.invokeDefault(proxy, method, args);
             }
             return switch (method.getName()) {
-                case "sendRequest" -> Single.just(respond((WebSocketRequestMessage) args[0]));
+                case "sendRequest" -> rejectConnection
+                        ? Single.error(new NonSuccessfulResponseCodeException(403))
+                        : Single.just(respond((WebSocketRequestMessage) args[0]));
                 case "connect" -> BehaviorSubject.createDefault(WebSocketConnectionState.CONNECTED);
                 case "isDead" -> false;
                 case "getName", "toString" -> "fake";
