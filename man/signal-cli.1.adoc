@@ -143,6 +143,47 @@ If automatic account recovery reports that a TOTP token is required, rerun `regi
 This option requires `--recovery-key`.
 This option cannot be combined with `--voice` or `--captcha`.
 
+=== rotateRecoveryKey
+
+Rotate the Recovery Key of a registered numberless primary account.
+Stop its receiving daemon before running this local command.
+Accounts with a registration PIN, MFA keys, or linked devices are not supported.
+Legacy storage/master keys must be migrated before using this command.
+This command is not available over JSON-RPC or D-Bus.
+
+*--operation-id* UUID::
+A unique identifier for this rotation. Keep it until the command succeeds.
+After any error, including a lost response, reuse exactly the same UUID.
+A different rotation is rejected while one is pending. Reusing an older,
+superseded operation is rejected rather than starting another key change.
+
+*--confirm-no-backups*::
+Required acknowledgement that this account does not use Signal Secure Backups.
+signal-cli cannot verify that condition automatically and does not rotate cloud
+message or media backups. Use the official mobile client to rotate those backups.
+Existing offline copies remain decryptable using the key that encrypted them.
+
+The new key and previous account snapshot are durably journaled before the active
+local key changes. All existing storage records are checked with the previous key,
+then re-encrypted with fresh record keys after the server acknowledges the change.
+Their original protobuf contents and identifiers are preserved. Unknown record
+types or missing/unreadable records are rejected, not silently discarded.
+Ordinary background storage synchronization is suspended while a rotation is pending.
+Identity keys, profile keys and local session data are not regenerated.
+The pending journal retains the previous account snapshot on failure; a local
+storage error must be repaired before resuming. Do not delete the journal or
+replace it with an older account-directory backup while a rotation is pending.
+
+On success, output contains the new 64-character Recovery Key. With JSON output,
+the result has `operationId` and `recoveryKey` fields. Treat stdout as a secret:
+save it in a private file and never include it in logs or bug reports.
+The same completed operation returns the same result without another server call.
+No error is retried automatically by this command.
+Errors identify the failed phase and, when exposed by the SDK, the HTTP status
+or typed server rejection reason. Verbose logging records phase progress, not
+keys, snapshots or arbitrary server response bodies. Raw exception messages and
+causes are not forwarded, since they may contain recovery credentials.
+
 === verify
 
 Verify a number using the code received via SMS or voice.

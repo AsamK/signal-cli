@@ -50,6 +50,7 @@ import org.asamk.signal.manager.api.TrustLevel;
 import org.asamk.signal.manager.api.TurnServer;
 import org.asamk.signal.manager.api.TypingAction;
 import org.asamk.signal.manager.api.UnregisteredRecipientException;
+import org.asamk.signal.manager.api.UnsupportedRecoveryKeyRotationException;
 import org.asamk.signal.manager.api.UpdateGroup;
 import org.asamk.signal.manager.api.UpdateProfile;
 import org.asamk.signal.manager.api.UserStatus;
@@ -195,6 +196,12 @@ public class DbusManagerImpl implements Manager {
     @Override
     public String getUsername() {
         throw new UnsupportedOperationException();
+    }
+
+    @Override
+    public String rotateRecoveryKey(final UUID operationId) throws UnsupportedRecoveryKeyRotationException {
+        throw new UnsupportedRecoveryKeyRotationException(
+                "Recovery key rotation is not supported over D-Bus; use the local CLI with the daemon stopped");
     }
 
     @Override
