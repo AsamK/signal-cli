@@ -482,6 +482,7 @@ pub trait Rpc {
         &self,
         account: Option<String>,
         path: String,
+        #[allow(non_snake_case)] noInstall: bool,
     ) -> Result<Value, ErrorObjectOwned>;
 
     #[method(name = "verify", param_kind = map)]

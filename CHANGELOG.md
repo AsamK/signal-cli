@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- Add `uploadStickerPack --no-install` to upload a sticker pack without installing it on the linked devices
+
 ### Fixed
 
 - Fix deleted username and username link being restored by the storage sync (Thanks @codeiou)

@@ -62,7 +62,10 @@ public class StickerHelper {
         }).toList();
     }
 
-    public StickerPackUrl uploadStickerPack(final File path) throws IOException, StickerPackInvalidException {
+    public StickerPackUrl uploadStickerPack(
+            final File path,
+            final boolean install
+    ) throws IOException, StickerPackInvalidException {
         final var manifest = StickerUtils.getSignalServiceStickerManifestUpload(path);
 
         final var packKey = KeyUtils.createStickerUploadKey();
@@ -71,7 +74,9 @@ public class StickerHelper {
 
         final var sticker = new StickerPack(packId, packKey);
         account.getStickerStore().addStickerPack(sticker);
-        context.getSyncHelper().sendStickerOperationsMessage(List.of(sticker), List.of());
+        if (install) {
+            context.getSyncHelper().sendStickerOperationsMessage(List.of(sticker), List.of());
+        }
 
         return new StickerPackUrl(packId, packKey);
     }

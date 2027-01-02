@@ -1,5 +1,6 @@
 package org.asamk.signal.commands;
 
+import net.sourceforge.argparse4j.impl.Arguments;
 import net.sourceforge.argparse4j.inf.Namespace;
 import net.sourceforge.argparse4j.inf.Subparser;
 
@@ -32,6 +33,9 @@ public class UploadStickerPackCommand implements JsonRpcLocalCommand {
         subparser.help("Upload a new sticker pack, consisting of a manifest file and the stickers images.");
         subparser.addArgument("path")
                 .help("The path of the manifest.json or a zip file containing the sticker pack you wish to upload.");
+        subparser.addArgument("--no-install")
+                .action(Arguments.storeTrue())
+                .help("Don't install the sticker pack on the other devices of this account.");
     }
 
     @Override
@@ -41,9 +45,10 @@ public class UploadStickerPackCommand implements JsonRpcLocalCommand {
             final OutputWriter outputWriter
     ) throws CommandException {
         var path = new File(ns.getString("path"));
+        var install = !Boolean.TRUE.equals(ns.getBoolean("no-install"));
 
         try {
-            var url = m.uploadStickerPack(path);
+            var url = m.uploadStickerPack(path, install);
             switch (outputWriter) {
                 case PlainTextWriter writer -> writer.println("{}", url.getUrl());
                 case JsonWriter writer -> {

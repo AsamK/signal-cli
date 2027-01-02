@@ -1428,8 +1428,11 @@ public class ManagerImpl implements Manager {
     }
 
     @Override
-    public StickerPackUrl uploadStickerPack(File path) throws IOException, StickerPackInvalidException {
-        return context.getStickerHelper().uploadStickerPack(path);
+    public StickerPackUrl uploadStickerPack(
+            File path,
+            boolean install
+    ) throws IOException, StickerPackInvalidException {
+        return context.getStickerHelper().uploadStickerPack(path, install);
     }
 
     @Override
