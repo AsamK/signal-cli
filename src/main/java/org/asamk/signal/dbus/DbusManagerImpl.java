@@ -678,7 +678,13 @@ public class DbusManagerImpl implements Manager {
     }
 
     @Override
-    public StickerPackUrl uploadStickerPack(final File path) throws IOException, StickerPackInvalidException {
+    public StickerPackUrl uploadStickerPack(
+            final File path,
+            final boolean install
+    ) throws IOException, StickerPackInvalidException {
+        if (!install) {
+            throw new UnsupportedOperationException();
+        }
         try {
             return StickerPackUrl.fromUri(new URI(signal.uploadStickerPack(path.getPath())));
         } catch (URISyntaxException | StickerPackUrl.InvalidStickerPackLinkException e) {

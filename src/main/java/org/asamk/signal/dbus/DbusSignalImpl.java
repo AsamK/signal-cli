@@ -889,7 +889,7 @@ public class DbusSignalImpl implements Signal, AutoCloseable {
     public String uploadStickerPack(String stickerPackPath) {
         File path = new File(stickerPackPath);
         try {
-            return m.uploadStickerPack(path).toString();
+            return m.uploadStickerPack(path, true).toString();
         } catch (IOException e) {
             throw new Error.Failure("Upload error (maybe image size is too large):" + e.getMessage());
         } catch (StickerPackInvalidException e) {

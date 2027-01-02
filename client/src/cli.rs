@@ -629,6 +629,9 @@ pub enum CliCommands {
     },
     UploadStickerPack {
         path: String,
+
+        #[arg(long = "no-install")]
+        no_install: bool,
     },
     Verify {
         verification_code: String,

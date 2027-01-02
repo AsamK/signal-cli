@@ -358,10 +358,11 @@ public interface Manager extends Closeable {
     /**
      * Upload the sticker pack from path.
      *
-     * @param path Path can be a path to a manifest.json file or to a zip file that contains a manifest.json file
+     * @param path    Path can be a path to a manifest.json file or to a zip file that contains a manifest.json file
+     * @param install Whether to install the sticker pack on the other devices of this account
      * @return if successful, returns the URL to install the sticker pack in the signal app
      */
-    StickerPackUrl uploadStickerPack(File path) throws IOException, StickerPackInvalidException;
+    StickerPackUrl uploadStickerPack(File path, boolean install) throws IOException, StickerPackInvalidException;
 
     void installStickerPack(StickerPackUrl url) throws IOException;
 

@@ -597,8 +597,10 @@ async fn handle_command(
                 )
                 .await
         }
-        CliCommands::UploadStickerPack { path } => {
-            client.upload_sticker_pack(cli.account, path).await
+        CliCommands::UploadStickerPack { path, no_install } => {
+            client
+                .upload_sticker_pack(cli.account, path, no_install)
+                .await
         }
         CliCommands::Verify {
             verification_code,

@@ -1043,6 +1043,10 @@ The required manifest.json has the following format:
 PATH::
 The path of the manifest.json or a zip file containing the sticker pack you wish to upload.
 
+*--no-install*::
+Don't install the sticker pack on the other devices of this account.
+The stickers can still be sent with signal-cli.
+
 === listStickerPacks
 
 Show a list of known sticker packs.
