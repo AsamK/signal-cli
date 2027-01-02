@@ -89,6 +89,17 @@ public class StickerHelper {
         context.getSyncHelper().sendStickerOperationsMessage(List.of(sticker), List.of());
     }
 
+    public void uninstallStickerPack(final StickerPackId packId) throws InvalidStickerException {
+        final var sticker = account.getStickerStore().getStickerPack(packId);
+        if (sticker == null) {
+            throw new InvalidStickerException("Sticker pack not found");
+        }
+
+        // Other devices may have the pack installed even if it's not marked as installed here, e.g. after uploading it.
+        account.getStickerStore().updateStickerPackInstalled(packId, false);
+        context.getSyncHelper().sendStickerOperationsMessage(List.of(), List.of(sticker));
+    }
+
     /**
      * Creates the sticker for an outgoing message, downloading its pack first if necessary.
      */

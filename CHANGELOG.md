@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- Add `removeStickerPack` command to uninstall sticker packs
+
 ### Fixed
 
 - Fix deleted username and username link being restored by the storage sync (Thanks @codeiou)

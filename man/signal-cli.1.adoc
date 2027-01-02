@@ -1055,6 +1055,14 @@ Install a sticker pack for this account.
 Specify the uri of the sticker pack.
 e.g. https://signal.art/addstickers/#pack_id=XXX&pack_key=XXX
 
+=== removeStickerPack
+
+Uninstall a sticker pack for this account on all linked devices.
+The pack stays known to signal-cli, so its stickers can still be sent.
+
+*--pack-id* [PACK_ID]::
+Specify the id of the sticker pack, as shown by listStickerPacks.
+
 === getAttachment
 
 Gets the raw data for a specified attachment.

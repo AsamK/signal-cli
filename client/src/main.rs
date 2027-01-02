@@ -137,6 +137,9 @@ async fn handle_command(
             client.remove_device(cli.account, device_id).await
         }
         CliCommands::RemovePin => client.remove_pin(cli.account).await,
+        CliCommands::RemoveStickerPack { pack_id } => {
+            client.remove_sticker_pack(cli.account, pack_id).await
+        }
         CliCommands::RemoteDelete {
             target_timestamp,
             recipient,

@@ -365,6 +365,11 @@ public interface Manager extends Closeable {
 
     void installStickerPack(StickerPackUrl url) throws IOException;
 
+    /**
+     * Uninstall a sticker pack on all devices of this account. Its stickers can still be sent with signal-cli.
+     */
+    void uninstallStickerPack(StickerPackId packId) throws InvalidStickerException;
+
     List<StickerPack> getStickerPacks();
 
     void requestAllSyncData() throws IOException;

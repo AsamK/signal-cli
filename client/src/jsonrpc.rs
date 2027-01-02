@@ -165,6 +165,13 @@ pub trait Rpc {
     #[method(name = "removePin", param_kind = map)]
     fn remove_pin(&self, account: Option<String>) -> Result<Value, ErrorObjectOwned>;
 
+    #[method(name = "removeStickerPack", param_kind = map)]
+    fn remove_sticker_pack(
+        &self,
+        account: Option<String>,
+        #[allow(non_snake_case)] packIds: Vec<String>,
+    ) -> Result<Value, ErrorObjectOwned>;
+
     #[method(name = "remoteDelete", param_kind = map)]
     fn remote_delete(
         &self,
