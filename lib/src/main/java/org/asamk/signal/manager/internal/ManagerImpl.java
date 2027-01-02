@@ -1438,6 +1438,11 @@ public class ManagerImpl implements Manager {
     }
 
     @Override
+    public void uninstallStickerPack(final StickerPackId packId) throws InvalidStickerException {
+        context.getStickerHelper().uninstallStickerPack(packId);
+    }
+
+    @Override
     public List<StickerPack> getStickerPacks() {
         return context.getStickerHelper().getStickerPacks();
     }

@@ -14,20 +14,24 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.signal.libsignal.protocol.InvalidMessageException;
+import org.whispersystems.signalservice.api.messages.SendMessageResult;
 import org.whispersystems.signalservice.api.messages.SignalServiceAttachmentPointer;
 import org.whispersystems.signalservice.api.messages.SignalServiceAttachmentStream;
 import org.whispersystems.signalservice.internal.push.http.ResumableUploadSpec;
 
 import java.io.IOException;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class StickerHelperTest {
 
@@ -42,6 +46,7 @@ class StickerHelperTest {
     private SignalAccount account;
     private StickerPackStore stickerPackStore;
     private Context context;
+    private final List<StickerPackId> removedPacks = new ArrayList<>();
 
     @BeforeEach
     void setUp() throws IOException {
@@ -54,6 +59,21 @@ class StickerHelperTest {
             @Override
             public AttachmentHelper getAttachmentHelper() {
                 return new AttachmentHelper(new FakeUploader(), () -> directory.toFile());
+            }
+
+            @Override
+            public SyncHelper getSyncHelper() {
+                return new SyncHelper(this) {
+                    @Override
+                    public SendMessageResult sendStickerOperationsMessage(
+                            final List<StickerPack> installStickers,
+                            final List<StickerPack> removeStickers
+                    ) {
+                        assertEquals(List.of(), installStickers);
+                        removeStickers.forEach(s -> removedPacks.add(s.packId()));
+                        return null;
+                    }
+                };
             }
         };
     }
@@ -188,6 +208,39 @@ class StickerHelperTest {
         storeManifest(null, null);
 
         assertSentSticker();
+    }
+
+    @Test
+    void uninstalledPackIsRemovedFromOtherDevicesAndCanStillBeSent() throws Exception {
+        account.getStickerStore().addStickerPack(new StickerPack(-1, PACK_ID, PACK_KEY, true));
+        storeSticker(DATA);
+        storeManifest();
+
+        new FakeDownloadStickerHelper(() -> {}).uninstallStickerPack(PACK_ID);
+
+        final var pack = account.getStickerStore().getStickerPack(PACK_ID);
+        assertFalse(pack.isInstalled());
+        assertTrue(pack.deletedTimestamp() > 0);
+        assertEquals(List.of(PACK_ID), removedPacks);
+        assertSentSticker();
+    }
+
+    @Test
+    void packInstalledOnlyOnOtherDevicesIsRemovedThere() throws Exception {
+        // After an upload the pack is known, but not marked as installed.
+        addKnownPack();
+
+        new FakeDownloadStickerHelper(() -> {}).uninstallStickerPack(PACK_ID);
+
+        assertEquals(List.of(PACK_ID), removedPacks);
+    }
+
+    @Test
+    void unknownPackCannotBeUninstalled() {
+        final var helper = new FakeDownloadStickerHelper(() -> {});
+
+        assertThrows(InvalidStickerException.class, () -> helper.uninstallStickerPack(PACK_ID));
+        assertEquals(List.of(), removedPacks);
     }
 
     private void assertSentSticker() throws Exception {

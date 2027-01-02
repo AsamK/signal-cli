@@ -157,6 +157,10 @@ pub enum CliCommands {
         device_id: u32,
     },
     RemovePin,
+    RemoveStickerPack {
+        #[arg(long = "pack-id", required = true, num_args = 1..)]
+        pack_id: Vec<String>,
+    },
     RemoteDelete {
         #[arg(short = 't', long = "target-timestamp")]
         target_timestamp: u64,

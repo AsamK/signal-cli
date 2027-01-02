@@ -692,6 +692,11 @@ public class DbusManagerImpl implements Manager {
     }
 
     @Override
+    public void uninstallStickerPack(final StickerPackId packId) {
+        throw new UnsupportedOperationException();
+    }
+
+    @Override
     public List<StickerPack> getStickerPacks() {
         throw new UnsupportedOperationException();
     }

@@ -40,6 +40,7 @@ public class Commands {
         addCommand(new RemoveContactCommand());
         addCommand(new RemoveDeviceCommand());
         addCommand(new RemovePinCommand());
+        addCommand(new RemoveStickerPackCommand());
         addCommand(new RemoteDeleteCommand());
         addCommand(new SendAdminDeleteCommand());
         addCommand(new SendCommand());
